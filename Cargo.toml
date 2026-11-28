@@ -17,8 +17,8 @@ proton-gallery-drive-rs = "0.1.3"
 proton-gallery-app-rs = "0.1.1"
 proton-auth-rs = "0.1"
 proton-media-rs = { version = "0.1.1", features = ["image"] }
-proton-sdk = "=0.12.3"
-proton-drive-rs = "=0.12.3"
+proton-sdk = "=0.12.8"
+proton-drive-rs = "=0.12.8"
 aes-gcm = { version = "0.11", features = ["zeroize"] }
 anyhow = "1"
 async-trait = "0.1"
