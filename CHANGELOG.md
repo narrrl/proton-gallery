@@ -13,6 +13,13 @@
   into, even if the app is stopped between the two steps.
 - The free-name lookup costs one request instead of up to twenty.
 
+### Changed
+
+- proton-sdk and proton-drive-rs 0.12.8. A folder's name-hash key is read
+  once instead of before every upload into it. The SDK can also list photos
+  that have no thumbnail without downloading anything, which a later change
+  can use for the grid's unresolved tiles.
+
 ## 0.7.0
 
 ### Install
