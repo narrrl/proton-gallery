@@ -19,6 +19,13 @@
   once instead of before every upload into it. The SDK can also list photos
   that have no thumbnail without downloading anything, which a later change
   can use for the grid's unresolved tiles.
+- proton-sdk and proton-drive-rs 0.12.10, proton-gallery-drive-rs 0.1.4 and
+  proton-gallery-app-rs 0.1.2. A Photos thumbnail or preview that Proton just
+  said does not exist is not asked for again for 30 minutes, so a grid
+  scrolled back to it shows its fallback at once. A Photos event for the
+  photo, a gap in the event feed or signing in again forgets the answer.
+  Only a definite answer counts; a failed or timed-out request is asked
+  again as before.
 
 ## 0.7.0
 
