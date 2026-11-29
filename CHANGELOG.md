@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.7.1
+
+### Install
+
+- Android 12 or later. Download the signed `proton-gallery-v0.7.1.apk` for
+  arm64 or x86_64. It updates the regular Proton Gallery app in place.
+- Windows 10 and 11 (x86_64). Download `proton-gallery-0.7.1-x64.msi`, or the
+  portable `proton-gallery-0.7.1-x86_64-windows.zip`.
+- Ubuntu 24.04 and Debian 13. Download the x86_64 `.deb`.
+- Fedora. Download the signed x86_64 `.rpm` and the accompanying public key.
+- Arch Linux. Check out this tag and run `cd packaging && makepkg -fi`.
+
 ### Fixed
 
 - Phone backup no longer uploads a second copy when the reply to an earlier
@@ -26,6 +38,9 @@
   photo, a gap in the event feed or signing in again forgets the answer.
   Only a definite answer counts; a failed or timed-out request is asked
   again as before.
+- proton-sdk and proton-drive-rs 0.12.11. A download over HTTP/2 can receive
+  8 MiB of one response before it is read, instead of 2 MiB, so a full-size
+  photo or video no longer stops twice for a round trip while it downloads.
 
 ## 0.7.0
 
