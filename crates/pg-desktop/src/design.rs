@@ -1,7 +1,7 @@
 //! Shared visual tokens for the native desktop surfaces.
 use iced::widget::{button, container, svg, text, text_input};
 use iced::{Border, Color, Font, Theme, color};
-use std::sync::LazyLock;
+use std::sync::{LazyLock, OnceLock};
 
 pub const MEDIUM: Font = Font {
     weight: iced::font::Weight::Semibold,
@@ -10,6 +10,64 @@ pub const MEDIUM: Font = Font {
 pub const INK: Color = color!(0x1B1340);
 pub const VIOLET: Color = color!(0x6D4AFF);
 pub const VIEWER: Color = color!(0x151519);
+/// Axion's magenta, as its wordmark wears it.
+pub const MAGENTA: Color = color!(0xE8005F);
+
+/// Which family of colours and icon the window wears: the suite's violet, or
+/// Axion's magenta for people whose library lives on an Axion server.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Brand {
+    #[default]
+    Suite,
+    Axion,
+}
+
+impl Brand {
+    /// `axion` or `suite`, as `--theme` and `PROTON_GALLERY_THEME` take it.
+    pub fn parse(name: &str) -> Option<Self> {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "axion" => Some(Self::Axion),
+            "suite" | "proton" | "default" => Some(Self::Suite),
+            _ => None,
+        }
+    }
+}
+
+static BRAND: OnceLock<Brand> = OnceLock::new();
+
+/// Choose the brand, once, before the window opens. Later calls are ignored.
+pub fn set_brand(brand: Brand) {
+    let _ = BRAND.set(brand);
+}
+
+pub fn brand() -> Brand {
+    BRAND.get().copied().unwrap_or_default()
+}
+
+/// The strong colour for map pins and progress: the suite's violet or
+/// Axion's magenta.
+pub fn accent() -> Color {
+    match brand() {
+        Brand::Suite => VIOLET,
+        Brand::Axion => MAGENTA,
+    }
+}
+
+/// The raised surface of panels and toolbars in the dark scheme.
+pub fn raised_dark() -> Color {
+    match brand() {
+        Brand::Suite => color!(0x1C182B),
+        Brand::Axion => color!(0x242124),
+    }
+}
+
+/// The app icon for the brand, as PNG bytes.
+pub fn icon_png() -> &'static [u8] {
+    match brand() {
+        Brand::Suite => include_bytes!("../../../images/icon-512.png"),
+        Brand::Axion => include_bytes!("../../../images/axion-icon-512.png"),
+    }
+}
 
 pub struct Colors {
     pub surface: Color,
@@ -22,7 +80,32 @@ pub struct Colors {
 }
 
 pub fn colors(theme: &Theme) -> Colors {
-    if theme.extended_palette().is_dark {
+    let dark = theme.extended_palette().is_dark;
+    if brand() == Brand::Axion {
+        // The server's web app tokens (`web/app/css/tokens.css` in Axion).
+        return if dark {
+            Colors {
+                surface: color!(0x100E10),
+                sidebar: color!(0x191719),
+                muted: color!(0xBFB5BC),
+                line: color!(0x383337),
+                selected: color!(0x4A1630),
+                accent: color!(0xFFD6E8),
+                placeholder: color!(0x242124),
+            }
+        } else {
+            Colors {
+                surface: Color::WHITE,
+                sidebar: color!(0xF5F4F5),
+                muted: color!(0x60575D),
+                line: color!(0xE4DFE2),
+                selected: color!(0xFFE6F1),
+                accent: color!(0xB40055),
+                placeholder: color!(0xEFEDEF),
+            }
+        };
+    }
+    if dark {
         // The suite's plum-black (Proton Stream's `docs/DESIGN-TOKENS.md`).
         Colors {
             surface: color!(0x100E17),
@@ -47,6 +130,9 @@ pub fn colors(theme: &Theme) -> Colors {
 }
 
 pub fn theme(mode: iced::theme::Mode) -> Theme {
+    if brand() == Brand::Axion {
+        return axion_theme(mode);
+    }
     static LIGHT: LazyLock<Theme> = LazyLock::new(|| {
         Theme::custom(
             "Gallery light",
@@ -80,6 +166,40 @@ pub fn theme(mode: iced::theme::Mode) -> Theme {
     }
 }
 
+fn axion_theme(mode: iced::theme::Mode) -> Theme {
+    static LIGHT: LazyLock<Theme> = LazyLock::new(|| {
+        Theme::custom(
+            "Axion light",
+            iced::theme::Palette {
+                background: Color::WHITE,
+                text: color!(0x201B20),
+                primary: color!(0xB40055),
+                success: color!(0x1F7A55),
+                warning: color!(0x8C5200),
+                danger: color!(0xC11C46),
+            },
+        )
+    });
+    static DARK: LazyLock<Theme> = LazyLock::new(|| {
+        Theme::custom(
+            "Axion dark",
+            iced::theme::Palette {
+                background: color!(0x100E10),
+                text: color!(0xF6F2F5),
+                primary: color!(0xFF5CAA),
+                success: color!(0x6FD3A4),
+                warning: color!(0xF2B65E),
+                danger: color!(0xFF7896),
+            },
+        )
+    });
+    if mode == iced::theme::Mode::Dark {
+        DARK.clone()
+    } else {
+        LIGHT.clone()
+    }
+}
+
 pub fn muted(theme: &Theme) -> text::Style {
     text::Style {
         color: Some(colors(theme).muted),
@@ -98,7 +218,7 @@ pub fn panel(theme: &Theme) -> container::Style {
     container::Style {
         background: Some(
             if theme.extended_palette().is_dark {
-                color!(0x1C182B)
+                raised_dark()
             } else {
                 Color::WHITE
             }
@@ -128,7 +248,9 @@ pub fn toolbar(theme: &Theme) -> container::Style {
     container::Style {
         background: Some(
             if theme.extended_palette().is_dark {
-                color!(0x1C182B)
+                raised_dark()
+            } else if brand() == Brand::Axion {
+                color!(0xFAF9FA)
             } else {
                 color!(0xFAF9FC)
             }
@@ -251,7 +373,10 @@ pub fn icon<'a>(kind: Icon, size: f32) -> svg::Svg<'a> {
         .style(move |theme: &Theme, _| svg::Style {
             color: Some(if matches!(kind, Icon::Add) {
                 if theme.extended_palette().is_dark {
-                    color!(0x28135F)
+                    match brand() {
+                        Brand::Suite => color!(0x28135F),
+                        Brand::Axion => color!(0x200510),
+                    }
                 } else {
                     Color::WHITE
                 }
@@ -262,11 +387,8 @@ pub fn icon<'a>(kind: Icon, size: f32) -> svg::Svg<'a> {
 }
 
 pub fn logo(size: f32) -> iced::widget::Image {
-    static HANDLE: LazyLock<iced::widget::image::Handle> = LazyLock::new(|| {
-        iced::widget::image::Handle::from_bytes(
-            include_bytes!("../../../images/icon-512.png").as_slice(),
-        )
-    });
+    static HANDLE: LazyLock<iced::widget::image::Handle> =
+        LazyLock::new(|| iced::widget::image::Handle::from_bytes(icon_png()));
     iced::widget::image(HANDLE.clone()).width(size).height(size)
 }
 

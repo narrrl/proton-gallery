@@ -25,7 +25,7 @@ mod video_surface;
 
 use gallery::{Gallery, Options};
 
-const USAGE: &str = "Usage: proton-gallery [--demo [COUNT]] [--data-dir DIR]\n       proton-gallery --bench [--count N] [--points N] [--quick] [--json]";
+const USAGE: &str = "Usage: proton-gallery [--demo [COUNT]] [--data-dir DIR] [--theme suite|axion]\n       proton-gallery --bench [--count N] [--points N] [--quick] [--json]";
 
 fn options() -> Result<Options, String> {
     let mut options = Options {
@@ -45,6 +45,12 @@ fn options() -> Result<Options, String> {
                 options.demo = Some(count);
             }
             "--data-dir" => options.data_dir = Some(args.next().ok_or(USAGE)?.into()),
+            "--theme" => {
+                let name = args.next().ok_or(USAGE)?;
+                design::set_brand(
+                    design::Brand::parse(&name).ok_or(format!("Unknown theme: {name}\n{USAGE}"))?,
+                );
+            }
             "--help" | "-h" => return Err(USAGE.into()),
             other => return Err(format!("Unknown option: {other}\n{USAGE}")),
         }
@@ -76,6 +82,15 @@ fn main() -> iced::Result {
         .with_ansi(false)
         .with_writer(std::io::stderr)
         .init();
+    // The environment picks the brand unless --theme does.
+    if let Some(brand) = std::env::var("PROTON_GALLERY_THEME")
+        .ok()
+        .as_deref()
+        .and_then(design::Brand::parse)
+        .filter(|_| !std::env::args().any(|arg| arg == "--theme"))
+    {
+        design::set_brand(brand);
+    }
     let mut options = match options() {
         Ok(options) => options,
         Err(message) => {
@@ -86,11 +101,7 @@ fn main() -> iced::Result {
     let _demo_dir = prepare_demo(&mut options).expect("create demo directory");
     let window = iced::window::Settings {
         size: (1280.0, 820.0).into(),
-        icon: iced::window::icon::from_file_data(
-            include_bytes!("../../../images/icon-512.png"),
-            None,
-        )
-        .ok(),
+        icon: iced::window::icon::from_file_data(design::icon_png(), None).ok(),
         #[cfg(target_os = "linux")]
         platform_specific: iced::window::settings::PlatformSpecific {
             application_id: "io.narl.proton-gallery".into(),
