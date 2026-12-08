@@ -34,12 +34,12 @@ photos=$(realpath -- "$photos")
 cd "$repo"
 # UI-only capture: use the host library and generated bindings from an existing
 # development build. Never rebuild device binaries or connect to a real account.
-[[ -f target/debug/libpg_mobile.so && -d android/app/build/generated/uniffi ]] || {
-    echo "Build Gallery's native library and bindings first (scripts/build-android.sh native)." >&2
+[[ -f android/app/build/generated/proton/host/libpg_mobile.so && -d android/app/build/generated/proton/uniffi ]] || {
+    echo "Build Gallery's native library and bindings first (scripts/build-android.sh native proton)." >&2
     exit 2
 }
 android/gradlew --no-daemon --no-configuration-cache -p android \
-    :app:testDebugUnitTest -x :app:buildRust "-Ppg.screenshot.photos=$photos" \
+    :app:testProtonDebugUnitTest -x :app:buildRustProton "-Ppg.screenshot.photos=$photos" \
     --tests 'io.narl.protongallery.GalleryUiTest.capture_gallery_*' \
     --tests io.narl.protongallery.GalleryUiTest.phone_photos_show_what_is_not_backed_up_and_back_up_a_selection \
     --tests io.narl.protongallery.GalleryUiTest.drive_folders_open_as_nested_albums_and_back_returns_to_the_parent \

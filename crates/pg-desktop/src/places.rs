@@ -973,7 +973,7 @@ fn chip(content: Element<'_, Message>) -> Element<'_, Message> {
 
 fn surface(theme: &Theme) -> Color {
     if theme.extended_palette().is_dark {
-        color!(0x1C182B)
+        design::raised_dark()
     } else {
         Color::WHITE
     }
@@ -1046,7 +1046,7 @@ fn placeholder_style(theme: &Theme) -> container::Style {
 fn progress_style(theme: &Theme) -> progress_bar::Style {
     progress_bar::Style {
         background: design::colors(theme).line.into(),
-        bar: design::VIOLET.into(),
+        bar: design::accent().into(),
         border: Border {
             radius: 2.0.into(),
             ..Default::default()
@@ -1247,7 +1247,7 @@ impl Map<'_> {
                 );
                 frame.fill(
                     &rounded(if chosen { 3.5 } else { 2.5 }, Vector::ZERO),
-                    if chosen { design::VIOLET } else { ring },
+                    if chosen { design::accent() } else { ring },
                 );
                 match places
                     .cover(bubble)
@@ -1258,7 +1258,7 @@ impl Map<'_> {
                         canvas::Image::new(handle.clone()),
                     ),
                     None => {
-                        frame.fill(&rounded(0.0, Vector::ZERO), design::VIOLET);
+                        frame.fill(&rounded(0.0, Vector::ZERO), design::accent());
                         frame.fill(
                             &Path::circle(center, 3.5),
                             Color::from_rgba(1.0, 1.0, 1.0, 0.85),
@@ -1276,7 +1276,7 @@ impl Map<'_> {
                     Size::new(width, 22.0),
                     11.0.into(),
                 );
-                frame.fill(&pill, design::VIOLET);
+                frame.fill(&pill, design::accent());
                 frame.stroke(
                     &pill,
                     canvas::Stroke::default().with_color(ring).with_width(1.5),

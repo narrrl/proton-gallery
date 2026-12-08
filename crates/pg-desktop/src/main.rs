@@ -8,6 +8,8 @@
 // A release build started from the Start menu should not bring a console
 // window with it. Debug builds keep theirs, for the log.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+#[cfg(feature = "axion")]
+mod axion;
 mod bench;
 mod captcha;
 mod design;
@@ -25,7 +27,10 @@ mod video_surface;
 
 use gallery::{Gallery, Options};
 
+#[cfg(not(feature = "axion"))]
 const USAGE: &str = "Usage: proton-gallery [--demo [COUNT]] [--data-dir DIR]\n       proton-gallery --bench [--count N] [--points N] [--quick] [--json]";
+#[cfg(feature = "axion")]
+const USAGE: &str = "Usage: proton-gallery [--demo [COUNT]] [--data-dir DIR] [--theme proton|axion]\n       proton-gallery --bench [--count N] [--points N] [--quick] [--json]";
 
 fn options() -> Result<Options, String> {
     let mut options = Options {
@@ -45,6 +50,9 @@ fn options() -> Result<Options, String> {
                 options.demo = Some(count);
             }
             "--data-dir" => options.data_dir = Some(args.next().ok_or(USAGE)?.into()),
+            #[cfg(feature = "axion")]
+            "--theme" => axion::choose_theme(&args.next().ok_or(USAGE)?)
+                .map_err(|error| format!("{error}\n{USAGE}"))?,
             "--help" | "-h" => return Err(USAGE.into()),
             other => return Err(format!("Unknown option: {other}\n{USAGE}")),
         }
@@ -83,14 +91,15 @@ fn main() -> iced::Result {
             std::process::exit(2);
         }
     };
+    // Without --theme, the environment may choose Axion's colours.
+    #[cfg(feature = "axion")]
+    if let Ok(theme) = std::env::var("PROTON_GALLERY_THEME") {
+        let _ = axion::choose_theme(&theme);
+    }
     let _demo_dir = prepare_demo(&mut options).expect("create demo directory");
     let window = iced::window::Settings {
         size: (1280.0, 820.0).into(),
-        icon: iced::window::icon::from_file_data(
-            include_bytes!("../../../images/icon-512.png"),
-            None,
-        )
-        .ok(),
+        icon: iced::window::icon::from_file_data(design::icon_png(), None).ok(),
         #[cfg(target_os = "linux")]
         platform_specific: iced::window::settings::PlatformSpecific {
             application_id: "io.narl.proton-gallery".into(),

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" data-app="gallery" role="img" aria-label="Axion Photos">
+<!-- The Axion Gallery icon, from proton-selfhosted branding/render.py. The launcher wears it while the account is on a self-hosted server. -->
+<defs>
+  <linearGradient id="photos-face" x1="36" y1="212" x2="220" y2="54" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#6A0230"/><stop offset=".45" stop-color="#C00856"/><stop offset=".8" stop-color="#FF3D8F"/><stop offset="1" stop-color="#FF8CC0"/>
+  </linearGradient>
+  <linearGradient id="photos-rear" x1="26" y1="42" x2="218" y2="220" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#D81B6A"/><stop offset="1" stop-color="#5C0128"/>
+  </linearGradient>
+  <linearGradient id="photos-paper" x1="60" y1="80" x2="180" y2="162" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#FFF4F9"/><stop offset="1" stop-color="#E7C3D4"/>
+  </linearGradient>
+  <linearGradient id="photos-chrome" x1="32" y1="32" x2="232" y2="224" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#5E5A62"/><stop offset=".16" stop-color="#C9CCD3"/>
+    <stop offset=".28" stop-color="#F4F5F8"/><stop offset=".32" stop-color="#FFFFFF"/>
+    <stop offset=".37" stop-color="#9A9AA3"/><stop offset=".5" stop-color="#4A4650"/>
+    <stop offset=".56" stop-color="#FF167C"/><stop offset=".62" stop-color="#6A6570"/>
+    <stop offset=".75" stop-color="#F2F2F6"/>
+    <stop offset=".81" stop-color="#A9A7B0"/><stop offset="1" stop-color="#4C4852"/>
+  </linearGradient>
+  <linearGradient id="photos-sun" x1="172" y1="82" x2="201" y2="112" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#55525A"/><stop offset=".33" stop-color="#D5D7DD"/>
+    <stop offset=".47" stop-color="#FFFFFF"/><stop offset=".53" stop-color="#B9B8C0"/>
+    <stop offset="1" stop-color="#5A5660"/>
+  </linearGradient>
+  <linearGradient id="photos-mountain" x1="44" y1="148" x2="186" y2="218" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#FFD9EA"/><stop offset="1" stop-color="#F06AA6"/>
+  </linearGradient>
+  <linearGradient id="photos-far-mountain" x1="142" y1="152" x2="211" y2="216" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#FF9FC8"/><stop offset="1" stop-color="#B8125E"/>
+  </linearGradient>
+  <clipPath id="photos-photo-clip"><rect x="28" y="54" width="194" height="172" rx="24"/></clipPath>
+</defs>
+<g id="mark">
+<rect x="48" y="34" width="180" height="182" rx="24" fill="url(#photos-chrome)" stroke="#3A3640" stroke-width=".8"/>
+<rect x="42" y="40" width="180" height="182" rx="24" fill="url(#photos-rear)" stroke="#5C0128" stroke-width=".8"/>
+<rect x="34" y="48" width="194" height="172" rx="24" fill="url(#photos-chrome)" stroke="#3A3640" stroke-width=".8"/>
+<rect x="28" y="54" width="194" height="172" rx="24" fill="url(#photos-face)"/>
+<g clip-path="url(#photos-photo-clip)">
+  <path d="M108 226L167 154Q173 147 180 154L229 205V230Z" fill="url(#photos-far-mountain)"/>
+  <path d="M24 199L81 136Q88 128 95 136L178 226H24Z" fill="url(#photos-mountain)"/>
+</g>
+<rect x="28" y="54" width="194" height="172" rx="24" fill="none" stroke="#5C0128" stroke-width=".9"/>
+<path d="M32 78Q32 58 52 58H198Q218 58 218 78" fill="none" stroke="#FFD1E5" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="185" cy="97" r="16" fill="url(#photos-sun)" stroke="#3A3640" stroke-width=".8"/>
+</g>
+</svg>

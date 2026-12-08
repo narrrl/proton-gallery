@@ -134,7 +134,7 @@ fun GalleryApp(
     location: GalleryLocation = GalleryLocation(), albums: List<FolderAlbum> = emptyList(),
     onNavigate: (GalleryLocation) -> Unit = {}, load: GalleryLoad = GalleryLoad.Ready, onRetryView: () -> Unit = {},
     account: AccountState = AccountState(), onAccount: () -> Unit = {}, onRefresh: () -> Unit = {},
-    onCloseAccount: () -> Unit = {}, onSignIn: (String, String) -> Unit = { _, _ -> },
+    onCloseAccount: () -> Unit = {}, onSignIn: (String, String, String) -> Unit = { _, _, _ -> },
     onCode: (String) -> Unit = {}, onMailbox: (String) -> Unit = {},
     onVerification: (String) -> Unit = {}, onSignOut: () -> Unit = {},
     options: AlbumOptions? = null, onSaveOptions: (AlbumOptions) -> Unit = {}, onCover: (GalleryLocation, GalleryItem) -> Unit = { _, _ -> },

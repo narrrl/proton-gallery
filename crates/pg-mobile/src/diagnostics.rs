@@ -126,9 +126,31 @@ fn elapsed(start: Instant) -> String {
     format!("{} ms", start.elapsed().as_millis())
 }
 
-/// Check each step to Proton on its own: name lookup, TCP, then a real API
-/// request through the same client the app signs in with.
-pub(crate) async fn connection_report() -> String {
+/// Where the connection report checks the way to.
+pub(crate) struct Endpoint {
+    pub host: String,
+    pub port: u16,
+    pub config: proton_sdk::config::ProtonClientConfiguration,
+    /// A request the server answers without a session.
+    pub path: &'static str,
+    pub label: &'static str,
+}
+
+impl Endpoint {
+    fn proton() -> Self {
+        Self {
+            host: HOST.to_owned(),
+            port: 443,
+            config: proton_gallery_drive_rs::client_configuration(),
+            path: "tests/ping",
+            label: "Proton API",
+        }
+    }
+}
+
+/// Check each step to the account's server on its own: name lookup, TCP, then
+/// a real API request through the same client the app signs in with.
+pub(crate) async fn connection_report(endpoint: Endpoint) -> String {
     let mut out = String::new();
     let _ = writeln!(
         out,
@@ -148,7 +170,11 @@ pub(crate) async fn connection_report() -> String {
     );
 
     let start = Instant::now();
-    let lookup = tokio::time::timeout(STEP_TIMEOUT, tokio::net::lookup_host((HOST, 443))).await;
+    let lookup = tokio::time::timeout(
+        STEP_TIMEOUT,
+        tokio::net::lookup_host((endpoint.host.as_str(), endpoint.port)),
+    )
+    .await;
     let addresses: Vec<std::net::SocketAddr> = match lookup {
         Ok(Ok(found)) => found.collect(),
         Ok(Err(error)) => {
@@ -184,17 +210,18 @@ pub(crate) async fn connection_report() -> String {
     }
 
     let start = Instant::now();
-    let config = proton_gallery_drive_rs::client_configuration();
-    let request = proton_sdk::http::get_unauthenticated::<serde_json::Value>(&config, "tests/ping");
+    let label = endpoint.label;
+    let request =
+        proton_sdk::http::get_unauthenticated::<serde_json::Value>(&endpoint.config, endpoint.path);
     let _ = match tokio::time::timeout(Duration::from_secs(60), request).await {
-        Ok(Ok(_)) => writeln!(out, "Proton API: ok in {}", elapsed(start)),
+        Ok(Ok(_)) => writeln!(out, "{label}: ok in {}", elapsed(start)),
         Ok(Err(error)) => writeln!(
             out,
-            "Proton API: FAILED after {}: {}",
+            "{label}: FAILED after {}: {}",
             elapsed(start),
             proton_gallery_drive_rs::auth::cause_chain(&error)
         ),
-        Err(_) => writeln!(out, "Proton API: TIMED OUT after {}", elapsed(start)),
+        Err(_) => writeln!(out, "{label}: TIMED OUT after {}", elapsed(start)),
     };
 
     let lines = recent();
@@ -213,7 +240,12 @@ impl GalleryEngine {
     /// A plain-text report a tester can copy. Takes up to about two minutes
     /// when every step times out.
     pub fn connection_report(&self) -> String {
-        self.runtime.block_on(connection_report())
+        // The Axion build checks the account's Axion server, if it is on one.
+        #[cfg(feature = "axion")]
+        let endpoint = crate::axion::endpoint(&self.app).unwrap_or_else(Endpoint::proton);
+        #[cfg(not(feature = "axion"))]
+        let endpoint = Endpoint::proton();
+        self.runtime.block_on(connection_report(endpoint))
     }
 }
 

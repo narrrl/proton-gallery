@@ -11,6 +11,55 @@ pub const INK: Color = color!(0x1B1340);
 pub const VIOLET: Color = color!(0x6D4AFF);
 pub const VIEWER: Color = color!(0x151519);
 
+/// Whether the Axion build is wearing Axion's colours (see `crate::axion`).
+#[cfg(feature = "axion")]
+fn axion() -> bool {
+    crate::axion::wearing()
+}
+
+/// The strong colour of map pins and progress.
+pub fn accent() -> Color {
+    #[cfg(feature = "axion")]
+    if axion() {
+        return crate::axion::MAGENTA;
+    }
+    VIOLET
+}
+
+/// The raised surface of panels and toolbars in the dark scheme.
+pub fn raised_dark() -> Color {
+    #[cfg(feature = "axion")]
+    if axion() {
+        return crate::axion::RAISED_DARK;
+    }
+    color!(0x1C182B)
+}
+
+fn toolbar_light() -> Color {
+    #[cfg(feature = "axion")]
+    if axion() {
+        return crate::axion::TOOLBAR_LIGHT;
+    }
+    color!(0xFAF9FC)
+}
+
+fn add_icon_dark() -> Color {
+    #[cfg(feature = "axion")]
+    if axion() {
+        return crate::axion::ADD_ICON_DARK;
+    }
+    color!(0x28135F)
+}
+
+/// The app icon, as PNG bytes.
+pub fn icon_png() -> &'static [u8] {
+    #[cfg(feature = "axion")]
+    if axion() {
+        return crate::axion::ICON_PNG;
+    }
+    include_bytes!("../../../images/icon-512.png")
+}
+
 pub struct Colors {
     pub surface: Color,
     pub sidebar: Color,
@@ -22,6 +71,10 @@ pub struct Colors {
 }
 
 pub fn colors(theme: &Theme) -> Colors {
+    #[cfg(feature = "axion")]
+    if axion() {
+        return crate::axion::colors(theme.extended_palette().is_dark);
+    }
     if theme.extended_palette().is_dark {
         // The suite's plum-black (Proton Stream's `docs/DESIGN-TOKENS.md`).
         Colors {
@@ -47,6 +100,10 @@ pub fn colors(theme: &Theme) -> Colors {
 }
 
 pub fn theme(mode: iced::theme::Mode) -> Theme {
+    #[cfg(feature = "axion")]
+    if axion() {
+        return crate::axion::theme(mode);
+    }
     static LIGHT: LazyLock<Theme> = LazyLock::new(|| {
         Theme::custom(
             "Gallery light",
@@ -98,7 +155,7 @@ pub fn panel(theme: &Theme) -> container::Style {
     container::Style {
         background: Some(
             if theme.extended_palette().is_dark {
-                color!(0x1C182B)
+                raised_dark()
             } else {
                 Color::WHITE
             }
@@ -128,9 +185,9 @@ pub fn toolbar(theme: &Theme) -> container::Style {
     container::Style {
         background: Some(
             if theme.extended_palette().is_dark {
-                color!(0x1C182B)
+                raised_dark()
             } else {
-                color!(0xFAF9FC)
+                toolbar_light()
             }
             .into(),
         ),
@@ -251,7 +308,7 @@ pub fn icon<'a>(kind: Icon, size: f32) -> svg::Svg<'a> {
         .style(move |theme: &Theme, _| svg::Style {
             color: Some(if matches!(kind, Icon::Add) {
                 if theme.extended_palette().is_dark {
-                    color!(0x28135F)
+                    add_icon_dark()
                 } else {
                     Color::WHITE
                 }
@@ -262,12 +319,18 @@ pub fn icon<'a>(kind: Icon, size: f32) -> svg::Svg<'a> {
 }
 
 pub fn logo(size: f32) -> iced::widget::Image {
-    static HANDLE: LazyLock<iced::widget::image::Handle> = LazyLock::new(|| {
+    static PROTON: LazyLock<iced::widget::image::Handle> = LazyLock::new(|| {
         iced::widget::image::Handle::from_bytes(
             include_bytes!("../../../images/icon-512.png").as_slice(),
         )
     });
-    iced::widget::image(HANDLE.clone()).width(size).height(size)
+    #[cfg(feature = "axion")]
+    if axion() {
+        static AXION: LazyLock<iced::widget::image::Handle> =
+            LazyLock::new(|| iced::widget::image::Handle::from_bytes(crate::axion::ICON_PNG));
+        return iced::widget::image(AXION.clone()).width(size).height(size);
+    }
+    iced::widget::image(PROTON.clone()).width(size).height(size)
 }
 
 pub fn navigation(theme: &Theme, _status: button::Status) -> button::Style {

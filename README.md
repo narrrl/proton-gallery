@@ -162,7 +162,8 @@ bash scripts/build-android.sh debug
 ```
 
 Gradle builds the Rust library and generates the Kotlin bindings. Debug output is
-`android/app/build/outputs/apk/debug/app-debug.apk`. The production and separate
+`android/app/build/outputs/apk/proton/debug/app-proton-debug.apk` (and the
+[Axion build](#axion-build)'s next to it, under `axion/`). The production and separate
 testing APKs have different signing profiles. [Signed-build guide](docs/ANDROID.md#signed-builds)
 
 For the Rust/Iced desktop app, install the platform prerequisites and run:
@@ -183,6 +184,32 @@ cargo run -p pg-cli -- --data-dir /tmp/proton-gallery-demo list --limit 20
 
 These commands use synthetic data. The [development guide](docs/DEVELOPMENT.md) covers
 real-account indexing, diagnostics, and the core storage boundaries.
+
+## Axion build
+
+[Axion](https://git.narl.io/nvrl/axion) is a self-hosted, end-to-end
+encrypted drive server that speaks the Proton Drive API. It is not Proton, and
+neither Axion nor this app is affiliated with or endorsed by Proton AG.
+[What is whose](https://git.narl.io/nvrl/axion/src/branch/main/docs/AXION.md)
+explains how the two APIs and the apps fit together.
+
+The regular build talks to Proton only and contains no Axion code. A separate
+Axion build can also sign in to an Axion server:
+
+- Desktop: `cargo run -p pg-desktop --features axion --locked`. The sign-in
+  form gains a "Self-hosted Axion server…" field, names the server once it
+  answers, and the window wears Axion's colours while the account is on one
+  (`--theme axion|proton` or `PROTON_GALLERY_THEME` choose instead). Its
+  session and library are kept apart from the regular build's.
+- Android: the `axion` product flavour (`assembleAxionDebug`,
+  `scripts/build-signed-android.py --flavour axion`) is a separate app,
+  `io.narl.protongallery.axion`, named Axion Gallery with Axion's icon and
+  colours. Its Rust library is built with `--features axion`. The regular app
+  is the `proton` flavour.
+
+Either way, signing in to Proton works as in the regular build. An Axion
+server's sign-in key is pinned on first use, and Proton's CAPTCHA page is
+never shown for an Axion server.
 
 ## Documentation
 

@@ -102,9 +102,9 @@ val LocalBrand = staticCompositionLocalOf { DarkBrand }
 @Composable
 fun GalleryTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit) {
     val dark = mode == ThemeMode.Dark || (mode == ThemeMode.System && isSystemInDarkTheme())
-    CompositionLocalProvider(LocalBrand provides if (dark) DarkBrand else LightBrand) {
+    CompositionLocalProvider(LocalBrand provides Flavor.brand(dark, if (dark) DarkBrand else LightBrand)) {
         MaterialTheme(
-            colorScheme = if (dark) DarkColors else LightColors,
+            colorScheme = Flavor.colors(dark, if (dark) DarkColors else LightColors),
             typography = GalleryType,
             shapes = GalleryShapes,
             content = content,

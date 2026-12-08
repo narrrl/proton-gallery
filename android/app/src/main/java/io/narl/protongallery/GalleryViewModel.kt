@@ -193,7 +193,7 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
             } finally { closingAccount = false; mutableAccount.update { it.copy(busy = false) } }
         }
     }
-    fun signIn(username: String, password: String) = authenticate { it.signIn(username, password) }
+    fun signIn(server: String, username: String, password: String) = authenticate { it.signIn(server, username, password) }
     fun secondFactor(code: String) = authenticate { it.secondFactor(code) }
     fun mailboxPassword(password: String) = authenticate { it.mailboxPassword(password) }
     fun verification(token: String) = authenticate { it.verification(token) }
@@ -206,7 +206,8 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
                 action(repo)
                 val status = repo.accountStatus()
                 val visibility = status.stage == SignInStage.CONNECTED && repo.galleryVisibilityReady()
-                mutableAccount.update { it.copy(status = status, visible = status.stage != SignInStage.CONNECTED,
+                val server = if (status.stage == SignInStage.CONNECTED) repo.accountServer() else null
+                mutableAccount.update { it.copy(status = status, server = server, visible = status.stage != SignInStage.CONNECTED,
                     visibilityReady = visibility, visibilityStale = false,
                     generation = it.generation + if (status.stage == SignInStage.CONNECTED) 1 else 0) }
                 if (status.stage == SignInStage.CONNECTED) {
@@ -816,7 +817,8 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
                     repo.ensureSession()
                     val status = repo.accountStatus()
                     val ready = status.stage == SignInStage.CONNECTED && repo.galleryVisibilityReady()
-                    mutableAccount.update { it.copy(status = status, visibilityReady = ready, generation = it.generation + 1) }
+                    val server = if (status.stage == SignInStage.CONNECTED) repo.accountServer() else null
+                    mutableAccount.update { it.copy(status = status, server = server, visibilityReady = ready, generation = it.generation + 1) }
                 } catch (error: Exception) {
                     mutableAccount.update { it.copy(error = authMessage(error), visible = true) }
                 }

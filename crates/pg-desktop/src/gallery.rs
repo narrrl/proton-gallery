@@ -412,6 +412,9 @@ pub struct Gallery {
     cleanup_failed: bool,
     account_request: u64,
     captcha_page: Option<Arc<tempfile::TempPath>>,
+    /// The sign-in form's Axion server, kept across form resets.
+    #[cfg(feature = "axion")]
+    server: crate::axion::ServerField,
     last_frame: Option<std::time::Instant>,
     /// What the last `request_visible` saw, so scrolling within the same
     /// rows skips the work.
@@ -455,6 +458,8 @@ pub enum Message {
     Code(String),
     Mailbox(String),
     Temporary(bool),
+    #[cfg(feature = "axion")]
+    Server(crate::axion::ServerMessage),
     SignIn,
     SubmitCode,
     SubmitMailbox,
@@ -601,6 +606,17 @@ fn shown(error: proton_gallery_app_rs::Error) -> String {
     error.to_string()
 }
 
+/// Open the library; the Axion build can also sign in to Axion servers.
+async fn open_app(
+    data_dir: &std::path::Path,
+    vault: Arc<dyn proton_gallery_drive_rs::auth::CredentialVault>,
+) -> proton_gallery_app_rs::Result<App> {
+    #[cfg(feature = "axion")]
+    return App::open_with_connector(data_dir, vault, crate::axion::connector()).await;
+    #[cfg(not(feature = "axion"))]
+    App::open(data_dir, vault).await
+}
+
 impl Gallery {
     pub fn boot(options: Options) -> (Self, Task<Message>) {
         let data_dir = options.data_dir.clone().unwrap_or_else(default_data_dir);
@@ -669,6 +685,8 @@ impl Gallery {
             cleanup_failed: false,
             account_request: 0,
             captcha_page: None,
+            #[cfg(feature = "axion")]
+            server: crate::axion::ServerField::default(),
             last_frame: None,
             visible_key: None,
         };
@@ -677,7 +695,7 @@ impl Gallery {
                 // Decrypted originals from an earlier run are not kept.
                 let _ = std::fs::remove_dir_all(&originals);
                 if demo {
-                    let app = App::open(&data_dir, Arc::new(vault::TemporaryVault::default()))
+                    let app = open_app(&data_dir, Arc::new(vault::TemporaryVault::default()))
                         .await
                         .map_err(shown)?;
                     let state = app.account_state();
@@ -691,7 +709,7 @@ impl Gallery {
                 } else {
                     Arc::new(vault::TemporaryVault::default())
                 };
-                let app = App::open(&data_dir, vault).await.map_err(shown)?;
+                let app = open_app(&data_dir, vault).await.map_err(shown)?;
                 let restore_error = app.restore_session().await.err().map(shown);
                 let state = app.account_state();
                 Ok((Arc::new(app), keyring, state, restore_error))
@@ -829,6 +847,7 @@ impl Gallery {
                 self.cleanup_failed = app.cleanup_pending();
                 self.account = state;
                 self.phase = Phase::Ready(app.clone());
+                let follow = self.follow_server();
                 if let Some(count) = self.options.demo {
                     self.sync.running = true;
                     return spawn(
@@ -850,9 +869,9 @@ impl Gallery {
                     );
                 }
                 if self.browsing() {
-                    return self.open_library();
+                    return Task::batch([follow, self.open_library()]);
                 }
-                Task::none()
+                follow
             }
             Message::Started(Err(error)) => {
                 self.phase = Phase::Failed(error);
@@ -894,6 +913,14 @@ impl Gallery {
                 let Some(url) = self.account.verification_url.clone() else {
                     return Task::none();
                 };
+                // Proton's verification page is for Proton only: an Axion
+                // server's challenge must never reach it.
+                #[cfg(feature = "axion")]
+                if self.app().is_some_and(|app| crate::axion::on_axion(app)) {
+                    self.form.error =
+                        Some("This server asked for a verification this app can’t show.".into());
+                    return Task::none();
+                }
                 let request = self.account_request;
                 Task::perform(
                     async move {
@@ -969,6 +996,8 @@ impl Gallery {
                 self.form.temporary = value;
                 Task::none()
             }
+            #[cfg(feature = "axion")]
+            Message::Server(message) => self.server.update(message).map(Message::Server),
             Message::SignIn => {
                 let Some(app) = self.app().cloned() else {
                     return Task::none();
@@ -982,9 +1011,17 @@ impl Gallery {
                 self.form.error = None;
                 let username = self.form.username.trim().to_owned();
                 let password = std::mem::take(&mut self.form.password);
+                #[cfg(feature = "axion")]
+                let server = self.server.address();
+                #[cfg(not(feature = "axion"))]
+                let server = String::new();
                 spawn(
                     &app,
-                    move |app| async move { app.sign_in(username, password).await.map_err(shown) },
+                    move |app| async move {
+                        app.sign_in_at(&server, username, password)
+                            .await
+                            .map_err(shown)
+                    },
                     move |result| Message::Account(request, result),
                 )
             }
@@ -1057,7 +1094,7 @@ impl Gallery {
                                 temporary: self.form.temporary,
                                 ..SignInForm::default()
                             };
-                            return self.open_library();
+                            return Task::batch([self.follow_server(), self.open_library()]);
                         }
                     }
                     Err(error) => {
@@ -1067,7 +1104,7 @@ impl Gallery {
                         }
                     }
                 }
-                Task::none()
+                self.follow_server()
             }
             Message::SignOut => {
                 if self.form.busy {
@@ -1112,7 +1149,7 @@ impl Gallery {
                     }),
                     ..SignInForm::default()
                 };
-                Task::none()
+                self.follow_server()
             }
             Message::Sync => {
                 self.pages_failed.clear();
@@ -2053,6 +2090,15 @@ impl Gallery {
             && self
                 .app()
                 .is_some_and(|app| app.ensure_current(generation).is_ok())
+    }
+
+    /// The Axion build wears Axion's colours while the account is on an
+    /// Axion server, unless `--theme` chose; the Proton build never changes.
+    fn follow_server(&self) -> Task<Message> {
+        #[cfg(feature = "axion")]
+        return crate::axion::follow(self.app().map(|app| app.as_ref()));
+        #[cfg(not(feature = "axion"))]
+        Task::none()
     }
 
     fn open_library(&mut self) -> Task<Message> {
@@ -3354,6 +3400,16 @@ impl Gallery {
         }
     }
 
+    /// Under the welcome: what signing in opens. The Axion build names the
+    /// Axion server once it answered.
+    fn sign_in_subtitle(&self) -> String {
+        #[cfg(feature = "axion")]
+        if let Some(name) = self.server.name() {
+            return format!("Sign in to browse your photos on {name}.");
+        }
+        "Sign in to browse your Proton Photos.".to_owned()
+    }
+
     fn sign_in_view(&self) -> Element<'_, Message> {
         let busy = self.form.busy;
         if self.cleanup_failed {
@@ -3380,9 +3436,7 @@ impl Gallery {
         }
         let mut card = column![
             text("Welcome back").font(design::MEDIUM).size(30),
-            text("Sign in to browse your Proton Photos.")
-                .size(14)
-                .style(design::muted),
+            text(self.sign_in_subtitle()).size(14).style(design::muted),
             Space::new().height(8),
         ]
         .spacing(14)
@@ -3493,6 +3547,8 @@ impl Gallery {
                     && (self.keyring || self.form.temporary)
                     && !self.form.username.trim().is_empty()
                     && !self.form.password.is_empty();
+                #[cfg(feature = "axion")]
+                let ready = ready && self.server.ready();
                 card = card.push(text("Email or username").font(design::MEDIUM).size(13));
                 card = card.push(
                     text_input("Email or username", &self.form.username)
@@ -3501,6 +3557,10 @@ impl Gallery {
                         .size(14)
                         .style(design::input),
                 );
+                #[cfg(feature = "axion")]
+                if let Some(field) = self.server.view() {
+                    card = card.push(field.map(Message::Server));
+                }
                 card = card.push(text("Password").font(design::MEDIUM).size(13));
                 card = card.push(
                     text_input("Password", &self.form.password)
@@ -3524,6 +3584,10 @@ impl Gallery {
                     .padding(14)
                     .style(design::primary),
                 );
+                #[cfg(feature = "axion")]
+                {
+                    card = card.push(self.server.toggle(busy).map(Message::Server));
+                }
             }
         }
         if busy && self.account.stage == SignInStage::SignedOut {
@@ -4817,10 +4881,17 @@ async fn load_full_with_privacy(
     }
 }
 
-/// ProjectDirs data-local directory, with a `desktop` subdirectory on both platforms.
+#[cfg(not(feature = "axion"))]
+const DATA_SUBDIR: &str = "desktop";
+// The Axion build keeps its own library: neither build resumes the other's.
+#[cfg(feature = "axion")]
+const DATA_SUBDIR: &str = crate::axion::DATA_SUBDIR;
+
+/// ProjectDirs data-local directory, with a `desktop` subdirectory on both
+/// platforms (`desktop-axion` for the Axion build).
 pub fn default_data_dir() -> PathBuf {
     directories::ProjectDirs::from("io", "narl", "Proton Gallery")
-        .map(|dirs| dirs.data_local_dir().join("desktop"))
+        .map(|dirs| dirs.data_local_dir().join(DATA_SUBDIR))
         .unwrap_or_else(|| std::env::temp_dir().join("proton-gallery"))
 }
 
