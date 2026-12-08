@@ -3,6 +3,7 @@
 
 The testing variant (a separate app, "Proton Gallery Testing") is signed with
 the testing key; --release builds the store variant with the release key.
+--flavour axion builds the Axion build instead of the Proton one.
 """
 import argparse
 import json
@@ -20,6 +21,8 @@ def main() -> None:
     parser.add_argument("--abis", choices=["arm64-v8a", "x86_64", "arm64-v8a,x86_64"],
                         default="arm64-v8a,x86_64", help="Native architectures to build and package")
     parser.add_argument("--check", action="store_true", help="Run host Android interaction/bridge tests and debug lint")
+    parser.add_argument("--flavour", choices=["proton", "axion"], default="proton",
+                        help="proton (the default), or the Axion build for self-hosted Axion servers")
     args = parser.parse_args()
     if args.release and args.instrumentation:
         parser.error("--instrumentation applies to the testing variant only")
@@ -46,19 +49,19 @@ def main() -> None:
     root = Path(__file__).resolve().parent.parent
     # No secrets on the command line, no configuration-cache serialization,
     # and no long-lived Gradle daemon retaining the signing environment.
-    tasks = [":app:assembleRelease", ":app:lintRelease"] if args.release else [":app:assembleDevice", ":app:lintDevice"]
+    flavour = args.flavour.capitalize()
+    build_type = "release" if args.release else "device"
+    tasks = [f":app:assemble{flavour}{build_type.capitalize()}", f":app:lint{flavour}{build_type.capitalize()}"]
     if args.check:
-        tasks.extend([":app:testDebugUnitTest", ":app:lintDebug"])
+        tasks.extend([f":app:test{flavour}DebugUnitTest", f":app:lint{flavour}Debug"])
     if args.instrumentation:
-        tasks.append(":app:assembleDeviceAndroidTest")
+        tasks.append(f":app:assemble{flavour}DeviceAndroidTest")
     subprocess.run([str(root / "android/gradlew"), "--no-daemon", "--no-configuration-cache",
                     "-Pkotlin.compiler.execution.strategy=in-process",
                     "-p", "android", *tasks],
                    cwd=root, env=env, check=True)
-    if args.release:
-        print(f"Signed release APK: {root / 'android/app/build/outputs/apk/release/app-release.apk'}")
-    else:
-        print(f"Signed testing APK: {root / 'android/app/build/outputs/apk/device/app-device.apk'}")
+    apk = root / f"android/app/build/outputs/apk/{args.flavour}/{build_type}/app-{args.flavour}-{build_type}.apk"
+    print(f"Signed {'release' if args.release else 'testing'} APK: {apk}")
 
 
 if __name__ == "__main__":

@@ -20,7 +20,7 @@ class AccountUiTest {
     @get:Rule val compose = createComposeRule()
     @Test fun native_sign_in_validates_inputs_and_clears_the_submitted_password() {
         var submitted: Pair<String,String>? = null
-        render(AccountState(visible = true), signIn = { username, password -> submitted = username to password })
+        render(AccountState(visible = true), signIn = { server, username, password -> assertEquals("", server); submitted = username to password })
         compose.onNodeWithText("Sign in").assertIsNotEnabled()
         compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/sign-in-dark.png")
         compose.onNodeWithText("Email or username").performTextInput("fixture-user")
@@ -81,7 +81,7 @@ class AccountUiTest {
             "adb shell device_config put mediaprovider allowed_cloud_providers app", PhotoPicker.command("app", 33))
     }
     private var current: androidx.compose.runtime.MutableState<AccountState>? = null
-    private fun render(state: AccountState, signIn: (String,String)->Unit = {_,_->}, code:(String)->Unit = {}, test: () -> Unit = {}) {
+    private fun render(state: AccountState, signIn: (String,String,String)->Unit = {_,_,_->}, code:(String)->Unit = {}, test: () -> Unit = {}) {
         current?.let { it.value = state; return }
         val holder = androidx.compose.runtime.mutableStateOf(state).also { current = it }
         compose.setContent { GalleryTheme(ThemeMode.Dark) { AccountScreen(holder.value, {}, signIn, code, {}, {}, {}, {}, test) } }

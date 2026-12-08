@@ -22,6 +22,8 @@ data class AccountState(
     // Plain-text connection check a tester can copy; no secrets.
     val report: String? = null,
     val checking: Boolean = false,
+    // The host of a self-hosted server the account is on (Axion build only); null for Proton.
+    val server: String? = null,
 ) {
     val connected get() = status.stage == SignInStage.CONNECTED
 }

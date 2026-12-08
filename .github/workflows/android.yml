@@ -83,8 +83,8 @@ jobs:
           # Branch reruns can reuse the resolved SDK jar and Gradle state.
           # Fork pull requests can restore the base cache.
           cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
-      - name: Unit tests and lint
-        run: android/gradlew -p android --no-daemon testDebugUnitTest lintDebug
+      - name: Unit tests and lint, Proton and Axion builds
+        run: android/gradlew -p android --no-daemon testProtonDebugUnitTest testAxionDebugUnitTest lintProtonDebug lintAxionDebug
       - name: Release APK
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -97,11 +97,14 @@ jobs:
           (umask 077 && printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$keystore")
           unset RELEASE_KEYSTORE_BASE64
           PG_ANDROID_KEYSTORE="$keystore" android/gradlew -p android --no-daemon --no-configuration-cache \
-            assembleRelease lintRelease
+            assembleProtonRelease lintProtonRelease assembleAxionRelease lintAxionRelease
           rm -f "$keystore"
-          apk=android/app/build/outputs/apk/release/app-release.apk
-          "$ANDROID_HOME/build-tools/${BUILD_TOOLS}/apksigner" verify --print-certs "$apk" | grep -v -i "password"
-          cp "$apk" "proton-gallery-${GITHUB_REF_NAME}.apk"
+          for flavour in proton axion; do
+            apk="android/app/build/outputs/apk/$flavour/release/app-$flavour-release.apk"
+            "$ANDROID_HOME/build-tools/${BUILD_TOOLS}/apksigner" verify --print-certs "$apk" | grep -v -i "password"
+          done
+          cp android/app/build/outputs/apk/proton/release/app-proton-release.apk "proton-gallery-${GITHUB_REF_NAME}.apk"
+          cp android/app/build/outputs/apk/axion/release/app-axion-release.apk "proton-gallery-axion-${GITHUB_REF_NAME}.apk"
       - uses: actions/upload-artifact@v4
         if: startsWith(github.ref, 'refs/tags/v')
         with:
