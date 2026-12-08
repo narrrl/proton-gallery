@@ -39,3 +39,5 @@ jobs:
         run: cargo test -p pg-desktop --all-targets --locked
       - name: Compile the Iced executable
         run: cargo build -p pg-desktop --locked
+      - name: Compile the Axion build
+        run: cargo build -p pg-desktop --features axion --locked
