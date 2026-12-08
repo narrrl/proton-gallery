@@ -206,9 +206,9 @@ export ANDROID_NDK_HOME=/path/to/android-ndk
 bash scripts/build-android.sh debug
 ```
 
-The wrapper pins Gradle 8.14.5. Gradle's `buildRust` task generates Kotlin from the host library and builds both native ABIs under `android/app/build/generated`. Rust sources are tracked for incremental builds. No manual bindings or sibling patches are required.
+The wrapper pins Gradle 8.14.5. Gradle's `buildRustProton` and `buildRustAxion` tasks generate Kotlin from the host library and build both native ABIs under `android/app/build/generated/<flavour>`, one per product flavour: `proton` is the regular app; `axion` (the [Axion build](../README.md#axion-build), `io.narl.protongallery.axion`) builds the Rust library with `--features axion` and adds `src/axion`. Rust sources are tracked for incremental builds. No manual bindings or sibling patches are required.
 
-APK: `android/app/build/outputs/apk/debug/app-debug.apk`. This is a development build.
+APK: `android/app/build/outputs/apk/proton/debug/app-proton-debug.apk` (the Axion build's under `apk/axion/debug/`). This is a development build.
 
 ```bash
 bash scripts/build-android.sh check
@@ -268,7 +268,7 @@ The production signing profile belongs outside the checkout. With the local
 
 ```bash
 JAVA_HOME=/path/to/jdk-21 python3 scripts/build-signed-android.py --release
-adb install -r android/app/build/outputs/apk/release/app-release.apk
+adb install -r android/app/build/outputs/apk/proton/release/app-proton-release.apk
 ```
 
 The minified build uses package ID `io.narl.protongallery`. Android preserves
@@ -292,7 +292,7 @@ JAVA_HOME=/path/to/jdk-21 python3 scripts/build-signed-android.py
 
 The helper also accepts `--signing-config /path/to/private/profile.json`. Its private JSON keys are `keystore` (relative to the profile), `alias`, `store_password`, and `key_password`. The Android Gradle config reads credentials only from the helper's environment; native build tools do not inherit the passwords. The helper disables Gradle configuration caching and long-lived compiler/build daemons for this invocation.
 
-Output: `android/app/build/outputs/apk/device/app-device.apk`. The launcher label is **Proton Gallery Testing**, package `io.narl.protongallery.testing`, so it can coexist with the ordinary development package. This is a debug-based development build, not an optimized production release. The default includes arm64-v8a and x86_64; `--abis arm64-v8a` produces a smaller phone-only update. Android 12/API 31 or later is required.
+Output: `android/app/build/outputs/apk/proton/device/app-proton-device.apk` (`--flavour axion`: `apk/axion/device/`, **Axion Gallery Testing**, `io.narl.protongallery.axion.testing`). The launcher label is **Proton Gallery Testing**, package `io.narl.protongallery.testing`, so it can coexist with the ordinary development package. This is a debug-based development build, not an optimized production release. The default includes arm64-v8a and x86_64; `--abis arm64-v8a` produces a smaller phone-only update. Android 12/API 31 or later is required.
 
 Keep the keystore and profile together to sign future updates with the same certificate. Use Photos → Allow access to see the phone's photos, and Sign in to Proton to connect your account.
 

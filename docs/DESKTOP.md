@@ -189,7 +189,7 @@ fixture catalog also includes a Weekend photos album and an initial favorite.
 
 ```sh
 bash scripts/check.sh
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk /usr/bin/gradle8 -p android --no-daemon testDebugUnitTest lintDebug assembleDebug
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk /usr/bin/gradle8 -p android --no-daemon testProtonDebugUnitTest lintProtonDebug assembleProtonDebug
 cargo build -p pg-desktop --locked
 python3 scripts/desktop-smoke.py --backend wayland --cycles 6
 python3 scripts/desktop-smoke.py --backend x11 --scale 1.25 --check-theme

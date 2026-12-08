@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Added
+
+- An Axion build, for people whose library is on a self-hosted
+  [Axion](https://git.narl.io/nvrl/axion) server. Axion is not Proton; see the
+  README's "Axion build". On the desktop it is `--features axion`; on Android
+  the new `axion` product flavour, a separate app
+  (`io.narl.protongallery.axion`) with Axion's name, icon and colours. It signs
+  in to Proton too. The connection report says "Axion API" for an Axion
+  server.
+
+### Changed
+
+- The regular build contains no Axion code and signs in to Proton only. The
+  Android app is now the `proton` flavour: its ID, name and icon are
+  unchanged, but debug APKs are under `apk/proton/debug/`.
+- proton-sdk and proton-drive-rs 0.15.1, and the 0.3 Gallery crates
+  (proton-gallery-drive-rs, proton-gallery-app-rs).
+
 ## 0.7.1
 
 ### Install
