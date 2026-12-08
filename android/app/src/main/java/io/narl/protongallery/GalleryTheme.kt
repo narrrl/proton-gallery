@@ -99,12 +99,52 @@ private val DarkBrand = Brand(
 
 val LocalBrand = staticCompositionLocalOf { DarkBrand }
 
+/*
+ * Axion's colours, for an account on a self-hosted Axion server: the server's
+ * web app tokens (`web/app/css/tokens.css` in Axion), as the desktop app
+ * wears them. Magenta for the decisions, near-neutral greys for the page.
+ */
+private val AxionLightColors = LightColors.copy(
+    primary = Color(0xFFB40055), primaryContainer = Color(0xFFFFE6F1), onPrimaryContainer = Color(0xFF5C0128),
+    secondaryContainer = Color(0xFFFFE6F1), onSecondaryContainer = Color(0xFF5C0128),
+    background = Color(0xFFFAF9FA), onBackground = Color(0xFF201B20), onSurface = Color(0xFF201B20),
+    surfaceVariant = Color(0xFFF5F4F5), onSurfaceVariant = Color(0xFF60575D),
+    outline = Color(0xFF8A8088), outlineVariant = Color(0xFFE4DFE2),
+    surfaceContainerLow = Color(0xFFF5F4F5), surfaceContainer = Color(0xFFEFEDEF),
+    surfaceContainerHigh = Color(0xFFE9E6E9), surfaceContainerHighest = Color(0xFFE4DFE2), surfaceDim = Color(0xFFE4DFE2),
+    inversePrimary = Color(0xFFFF8CC0),
+)
+private val AxionDarkColors = DarkColors.copy(
+    primary = Color(0xFFFF5C9E), primaryContainer = Color(0xFF4A1630), onPrimaryContainer = Color(0xFFFFD6E8),
+    secondaryContainer = Color(0xFF4A1630), onSecondaryContainer = Color(0xFFFFD6E8),
+    background = Color(0xFF100E10), surface = Color(0xFF191719), onSurfaceVariant = Color(0xFFBFB5BC),
+    surfaceVariant = Color(0xFF242124), outline = Color(0xFF80767D), outlineVariant = Color(0xFF383337),
+    surfaceContainerLowest = Color(0xFF0B0A0B), surfaceContainerLow = Color(0xFF191719),
+    surfaceContainer = Color(0xFF242124), surfaceContainerHigh = Color(0xFF2C282B),
+    surfaceContainerHighest = Color(0xFF383337), surfaceDim = Color(0xFF100E10), surfaceBright = Color(0xFF433D41),
+    inversePrimary = Color(0xFFB40055),
+)
+private val AxionLightBrand = LightBrand.copy(accent = Color(0xFFE8005F))
+private val AxionDarkBrand = DarkBrand.copy(accent = Color(0xFFE8005F))
+
+/** [axion]: the account is on a self-hosted Axion server, so the app wears Axion's colours. */
 @Composable
-fun GalleryTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit) {
+fun GalleryTheme(mode: ThemeMode = ThemeMode.System, axion: Boolean = false, content: @Composable () -> Unit) {
     val dark = mode == ThemeMode.Dark || (mode == ThemeMode.System && isSystemInDarkTheme())
-    CompositionLocalProvider(LocalBrand provides if (dark) DarkBrand else LightBrand) {
+    val brand = when {
+        axion && dark -> AxionDarkBrand
+        axion -> AxionLightBrand
+        dark -> DarkBrand
+        else -> LightBrand
+    }
+    CompositionLocalProvider(LocalBrand provides brand) {
         MaterialTheme(
-            colorScheme = if (dark) DarkColors else LightColors,
+            colorScheme = when {
+                axion && dark -> AxionDarkColors
+                axion -> AxionLightColors
+                dark -> DarkColors
+                else -> LightColors
+            },
             typography = GalleryType,
             shapes = GalleryShapes,
             content = content,

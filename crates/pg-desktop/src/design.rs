@@ -1,6 +1,7 @@
 //! Shared visual tokens for the native desktop surfaces.
 use iced::widget::{button, container, svg, text, text_input};
 use iced::{Border, Color, Font, Theme, color};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, OnceLock};
 
 pub const MEDIUM: Font = Font {
@@ -34,14 +35,32 @@ impl Brand {
 }
 
 static BRAND: OnceLock<Brand> = OnceLock::new();
+/// Whether the account is on a self-hosted server, for the automatic brand.
+static SELF_HOSTED: AtomicBool = AtomicBool::new(false);
 
 /// Choose the brand, once, before the window opens. Later calls are ignored.
+/// A chosen brand stays whatever server the account is on.
 pub fn set_brand(brand: Brand) {
     let _ = BRAND.set(brand);
 }
 
+/// Follow the account's server when no brand was chosen: Axion's colours for
+/// a self-hosted server, the suite's for Proton. Whether the brand changed.
+pub fn follow_server(self_hosted: bool) -> bool {
+    let before = brand();
+    SELF_HOSTED.store(self_hosted, Ordering::Relaxed);
+    brand() != before
+}
+
 pub fn brand() -> Brand {
-    BRAND.get().copied().unwrap_or_default()
+    BRAND
+        .get()
+        .copied()
+        .unwrap_or(if SELF_HOSTED.load(Ordering::Relaxed) {
+            Brand::Axion
+        } else {
+            Brand::Suite
+        })
 }
 
 /// The strong colour for map pins and progress: the suite's violet or

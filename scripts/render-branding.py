@@ -25,6 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent
 BACKGROUND = "#F4F0FA"
 # Adaptive icon plate: lit from the top left like the copper rim.
 PLATE = (("0", "#3A2A6E"), (".55", "#231946"), ("1", "#140E2B"))
+# The Axion icon's plate: Axion's dark surfaces with a magenta glow.
+AXION_PLATE = (("0", "#4A0C2A"), (".55", "#241020"), ("1", "#100E10"))
 
 
 def run(*args, data=None):
@@ -190,6 +192,23 @@ class Artwork:
 '''
 
 
+def plate(stops):
+    """The adaptive icon's background: a radial plate behind the mark."""
+    background = ET.Element("vector", {
+        ANDROID + "width": "108dp", ANDROID + "height": "108dp",
+        ANDROID + "viewportWidth": "108", ANDROID + "viewportHeight": "108",
+    })
+    path = ET.SubElement(background, "path", {ANDROID + "pathData": "M0 0H108V108H0Z"})
+    fill = ET.SubElement(path, AAPT + "attr", {"name": "android:fillColor"})
+    gradient = ET.SubElement(fill, "gradient", {
+        ANDROID + "type": "radial", ANDROID + "centerX": "40", ANDROID + "centerY": "32",
+        ANDROID + "gradientRadius": "96",
+    })
+    for offset, stop in stops:
+        ET.SubElement(gradient, "item", {ANDROID + "offset": offset, ANDROID + "color": color(stop)})
+    return xml(background).encode()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Verify outputs without writing files")
@@ -228,19 +247,15 @@ def main():
         # surface turned into a pale disc around the mark on dark home
         # screens, so the plate is a deep violet that frames the copper rim
         # and lets the mask read as part of the icon.
-        background = ET.Element("vector", {
-            ANDROID + "width": "108dp", ANDROID + "height": "108dp",
-            ANDROID + "viewportWidth": "108", ANDROID + "viewportHeight": "108",
-        })
-        plate = ET.SubElement(background, "path", {ANDROID + "pathData": "M0 0H108V108H0Z"})
-        fill = ET.SubElement(plate, AAPT + "attr", {"name": "android:fillColor"})
-        gradient = ET.SubElement(fill, "gradient", {
-            ANDROID + "type": "radial", ANDROID + "centerX": "40", ANDROID + "centerY": "32",
-            ANDROID + "gradientRadius": "96",
-        })
-        for offset, stop in PLATE:
-            ET.SubElement(gradient, "item", {ANDROID + "offset": offset, ANDROID + "color": color(stop)})
-        outputs[res + "ic_launcher_background.xml"] = xml(background).encode()
+        outputs[res + "ic_launcher_background.xml"] = plate(PLATE)
+        # The Axion icon the launcher wears while the account is on a
+        # self-hosted server, or as the app icon setting asks.
+        axion_source = ROOT / "images/axion-logo.svg"
+        if axion_source.exists():
+            axion = Artwork(ET.parse(axion_source).getroot())
+            outputs[res + "ic_launcher_axion_foreground.xml"] = axion.vector()
+            outputs[res + "ic_launcher_axion_monochrome.xml"] = axion.vector(monochrome=True)
+            outputs[res + "ic_launcher_axion_background.xml"] = plate(AXION_PLATE)
     with tempfile.TemporaryDirectory(prefix="proton-icons-") as temp:
         files = []
         for size in (16, 24, 32, 48, 64, 128, 256):

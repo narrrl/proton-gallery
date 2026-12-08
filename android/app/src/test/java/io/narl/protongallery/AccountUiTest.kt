@@ -20,7 +20,7 @@ class AccountUiTest {
     @get:Rule val compose = createComposeRule()
     @Test fun native_sign_in_validates_inputs_and_clears_the_submitted_password() {
         var submitted: Pair<String,String>? = null
-        render(AccountState(visible = true), signIn = { username, password -> submitted = username to password })
+        render(AccountState(visible = true), signIn = { server, username, password -> assertEquals("", server); submitted = username to password })
         compose.onNodeWithText("Sign in").assertIsNotEnabled()
         compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/sign-in-dark.png")
         compose.onNodeWithText("Email or username").performTextInput("fixture-user")
@@ -28,6 +28,20 @@ class AccountUiTest {
         compose.onNodeWithText("Sign in").performClick()
         assertEquals("fixture-user" to "fixture-password", submitted)
         compose.onNodeWithText("Sign in").assertIsNotEnabled()
+    }
+    @Test fun a_self_hosted_sign_in_names_its_server_and_checks_the_address() {
+        var submitted: Triple<String, String, String>? = null
+        render(AccountState(visible = true), signIn = { server, username, password -> submitted = Triple(server, username, password) })
+        compose.onNodeWithText("Self-hosted server (Axion)…").performClick()
+        compose.onNodeWithText("Email or username").performTextInput("fixture-user")
+        compose.onNodeWithText("Password").performTextInput("fixture-password")
+        compose.onNodeWithText("Server").performTextInput("drive.example.org")
+        compose.onNodeWithText("Sign in").assertIsNotEnabled()
+        compose.onNodeWithText("A server address starts with https:// or http://.").assertIsDisplayed()
+        compose.onNodeWithText("Server").performTextClearance()
+        compose.onNodeWithText("Server").performTextInput("https://drive.example.org")
+        compose.onNodeWithText("Sign in").performClick()
+        assertEquals(Triple("https://drive.example.org", "fixture-user", "fixture-password"), submitted)
     }
     @Test fun code_step_requires_six_digits_and_keeps_a_clear_cancel_path() {
         var code = ""
@@ -81,7 +95,7 @@ class AccountUiTest {
             "adb shell device_config put mediaprovider allowed_cloud_providers app", PhotoPicker.command("app", 33))
     }
     private var current: androidx.compose.runtime.MutableState<AccountState>? = null
-    private fun render(state: AccountState, signIn: (String,String)->Unit = {_,_->}, code:(String)->Unit = {}, test: () -> Unit = {}) {
+    private fun render(state: AccountState, signIn: (String,String,String)->Unit = {_,_,_->}, code:(String)->Unit = {}, test: () -> Unit = {}) {
         current?.let { it.value = state; return }
         val holder = androidx.compose.runtime.mutableStateOf(state).also { current = it }
         compose.setContent { GalleryTheme(ThemeMode.Dark) { AccountScreen(holder.value, {}, signIn, code, {}, {}, {}, {}, test) } }

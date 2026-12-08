@@ -27,10 +27,8 @@
              close the viewer, stop a playing video and lock hidden albums. -->
         <activity android:name=".MainActivity" android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
+            <!-- The launcher entries are the two aliases after this activity,
+                 one per icon; AppIcon.kt enables one and disables the other. -->
             <!-- Other apps can pick photos and videos from here, Proton's included. -->
             <intent-filter>
                 <action android:name="android.intent.action.GET_CONTENT" />
@@ -46,6 +44,24 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
+        <!-- The Proton icon, the default. -->
+        <activity-alias android:name=".LauncherProton" android:exported="true"
+            android:enabled="true" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- The Axion icon, while the account is on a self-hosted server. -->
+        <activity-alias android:name=".LauncherAxion" android:exported="true"
+            android:enabled="false" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_axion" android:roundIcon="@mipmap/ic_launcher_axion">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.originals"

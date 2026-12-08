@@ -27,6 +27,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.narl.protongallery.bridge.SignInStage
+import io.narl.protongallery.bridge.checkServer
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.ClipData
 import android.content.Intent
 import android.os.PowerManager
@@ -43,12 +45,16 @@ import kotlinx.coroutines.launch
 
 /** Native credentials UI. Secrets are never in saved instance state or a WebView. */
 @Composable
-fun AccountScreen(state: AccountState, onClose: () -> Unit, onSignIn: (String, String) -> Unit,
+fun AccountScreen(state: AccountState, onClose: () -> Unit, onSignIn: (server: String, username: String, password: String) -> Unit,
     onCode: (String) -> Unit, onMailbox: (String) -> Unit, onVerification: (String) -> Unit,
     onSignOut: () -> Unit, onRefresh: () -> Unit, onTestConnection: () -> Unit = {},
     onRepairPhotos: () -> Unit = {},
 ) {
     var username by remember { mutableStateOf(state.status.username) }
+    // A self-hosted server (Axion) instead of Proton; folded away by default.
+    var selfHosted by rememberSaveable { mutableStateOf(false) }
+    var server by rememberSaveable { mutableStateOf("") }
+    val serverCheck = remember(selfHosted, server) { if (selfHosted && server.isNotBlank()) checkServer(server) else null }
     var secret by remember(state.status.stage) { mutableStateOf("") }
     var reveal by remember(state.status.stage) { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current
@@ -62,7 +68,7 @@ fun AccountScreen(state: AccountState, onClose: () -> Unit, onSignIn: (String, S
         if (state.busy) return
         val value = secret
         when (stage) {
-            SignInStage.SIGNED_OUT -> onSignIn(username, value)
+            SignInStage.SIGNED_OUT -> onSignIn(if (selfHosted) server.trim() else "", username, value)
             SignInStage.SECOND_FACTOR -> onCode(value)
             SignInStage.MAILBOX_PASSWORD -> onMailbox(value)
             else -> return
@@ -86,14 +92,14 @@ fun AccountScreen(state: AccountState, onClose: () -> Unit, onSignIn: (String, S
                         SignInStage.SECOND_FACTOR -> "One more step"
                         SignInStage.MAILBOX_PASSWORD -> "Unlock your library"
                         SignInStage.VERIFICATION -> "A quick verification"
-                        SignInStage.CONNECTED -> "Your Proton account"
+                        SignInStage.CONNECTED -> if (state.status.serverHost != null) "Your Axion account" else "Your Proton account"
                         else -> "Your moments,\ncloser than ever."
                     }, style = MaterialTheme.typography.headlineLarge)
                     Text(when(stage) {
                         SignInStage.SECOND_FACTOR -> "Enter the six-digit code from your authenticator app."
                         SignInStage.MAILBOX_PASSWORD -> "Your account uses a separate mailbox password. Enter it to unlock your photos."
                         SignInStage.VERIFICATION -> "Complete Proton’s verification to continue signing in."
-                        SignInStage.CONNECTED -> state.status.username
+                        SignInStage.CONNECTED -> state.status.serverHost?.let { "${state.status.username} on $it" } ?: state.status.username
                         else -> "Sign in to browse your Proton Photos in a faster, dedicated gallery."
                     }, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp, bottom = 28.dp))
                     if (stage == SignInStage.VERIFICATION) {
@@ -104,6 +110,17 @@ fun AccountScreen(state: AccountState, onClose: () -> Unit, onSignIn: (String, S
                                 modifier = Modifier.fillMaxWidth(), enabled = !state.busy, singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), shape = MaterialTheme.shapes.medium)
                             Spacer(Modifier.height(12.dp))
+                            if (selfHosted) {
+                                OutlinedTextField(server, { server = it.take(512) }, label = { Text("Server") },
+                                    placeholder = { Text("https://drive.example.org") },
+                                    modifier = Modifier.fillMaxWidth(), enabled = !state.busy, singleLine = true,
+                                    isError = serverCheck?.error != null,
+                                    supportingText = serverCheck?.let { check ->
+                                        check.error ?: if (check.plaintext) "Plain http sends your session unencrypted. Photos stay end-to-end encrypted." else null
+                                    }?.let { note -> { Text(note) } },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next), shape = MaterialTheme.shapes.medium)
+                                Spacer(Modifier.height(12.dp))
+                            }
                         }
                         val code = stage == SignInStage.SECOND_FACTOR
                         OutlinedTextField(secret, { secret = if (code) it.filter { char -> char in '0'..'9' }.take(6) else it.take(4096) },
@@ -114,7 +131,9 @@ fun AccountScreen(state: AccountState, onClose: () -> Unit, onSignIn: (String, S
                             keyboardOptions = KeyboardOptions(keyboardType = if (code) KeyboardType.NumberPassword else KeyboardType.Password, imeAction = ImeAction.Go),
                             keyboardActions = KeyboardActions(onGo = { submit() }), shape = MaterialTheme.shapes.medium)
                         Spacer(Modifier.height(20.dp))
-                        val ready = !state.busy && secret.isNotEmpty() && (!code || secret.length == 6) && (stage != SignInStage.SIGNED_OUT || username.isNotBlank())
+                        val serverReady = !selfHosted || (server.isNotBlank() && serverCheck?.error == null)
+                        val ready = !state.busy && secret.isNotEmpty() && (!code || secret.length == 6) &&
+                            (stage != SignInStage.SIGNED_OUT || (username.isNotBlank() && serverReady))
                         // The way in wears the suite's violet.
                         Button(onClick = { submit() }, enabled = ready,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
@@ -127,6 +146,12 @@ fun AccountScreen(state: AccountState, onClose: () -> Unit, onSignIn: (String, S
                                 stage == SignInStage.SIGNED_OUT -> "Sign in"
                                 else -> "Continue"
                             })
+                        }
+                        if (stage == SignInStage.SIGNED_OUT) {
+                            TextButton(onClick = { selfHosted = !selfHosted }, enabled = !state.busy,
+                                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp)) {
+                                Text(if (selfHosted) "Use Proton instead" else "Self-hosted server (Axion)…")
+                            }
                         }
                     } else {
                         if (state.sessionExpired) {

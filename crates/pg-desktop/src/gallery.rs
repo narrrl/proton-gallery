@@ -247,6 +247,10 @@ struct SignInForm {
     /// The user agreed to a sign-in that ends with the app.
     temporary: bool,
     verification: String,
+    /// A self-hosted server's address; empty is Proton.
+    server: String,
+    /// Whether the server field is open.
+    self_hosted: bool,
 }
 
 #[derive(Default)]
@@ -455,6 +459,8 @@ pub enum Message {
     Code(String),
     Mailbox(String),
     Temporary(bool),
+    Server(String),
+    ToggleSelfHosted,
     SignIn,
     SubmitCode,
     SubmitMailbox,
@@ -969,6 +975,14 @@ impl Gallery {
                 self.form.temporary = value;
                 Task::none()
             }
+            Message::Server(value) => {
+                self.form.server = value;
+                Task::none()
+            }
+            Message::ToggleSelfHosted => {
+                self.form.self_hosted = !self.form.self_hosted;
+                Task::none()
+            }
             Message::SignIn => {
                 let Some(app) = self.app().cloned() else {
                     return Task::none();
@@ -982,9 +996,18 @@ impl Gallery {
                 self.form.error = None;
                 let username = self.form.username.trim().to_owned();
                 let password = std::mem::take(&mut self.form.password);
+                let server = if self.form.self_hosted {
+                    self.form.server.trim().to_owned()
+                } else {
+                    String::new()
+                };
                 spawn(
                     &app,
-                    move |app| async move { app.sign_in(username, password).await.map_err(shown) },
+                    move |app| async move {
+                        app.sign_in_at(&server, username, password)
+                            .await
+                            .map_err(shown)
+                    },
                     move |result| Message::Account(request, result),
                 )
             }
@@ -1055,9 +1078,11 @@ impl Gallery {
                         if connected {
                             self.form = SignInForm {
                                 temporary: self.form.temporary,
+                                server: std::mem::take(&mut self.form.server),
+                                self_hosted: self.form.self_hosted,
                                 ..SignInForm::default()
                             };
-                            return self.open_library();
+                            return Task::batch([self.follow_server(), self.open_library()]);
                         }
                     }
                     Err(error) => {
@@ -1067,7 +1092,7 @@ impl Gallery {
                         }
                     }
                 }
-                Task::none()
+                self.follow_server()
             }
             Message::SignOut => {
                 if self.form.busy {
@@ -1110,9 +1135,11 @@ impl Gallery {
                     error: result.err().or_else(|| {
                         expired.then(|| proton_gallery_app_rs::Error::SessionExpired.to_string())
                     }),
+                    server: std::mem::take(&mut self.form.server),
+                    self_hosted: self.form.self_hosted,
                     ..SignInForm::default()
                 };
-                Task::none()
+                self.follow_server()
             }
             Message::Sync => {
                 self.pages_failed.clear();
@@ -2053,6 +2080,19 @@ impl Gallery {
             && self
                 .app()
                 .is_some_and(|app| app.ensure_current(generation).is_ok())
+    }
+
+    /// Wear Axion's colours and icon while the account is on a self-hosted
+    /// server, unless a brand was chosen with `--theme`.
+    fn follow_server(&self) -> Task<Message> {
+        let self_hosted = self.app().is_some_and(|app| app.account_server().is_some());
+        if !design::follow_server(self_hosted) {
+            return Task::none();
+        }
+        match window::icon::from_file_data(design::icon_png(), None) {
+            Ok(icon) => window::latest().and_then(move |id| window::set_icon(id, icon.clone())),
+            Err(_) => Task::none(),
+        }
     }
 
     fn open_library(&mut self) -> Task<Message> {
@@ -3501,6 +3541,26 @@ impl Gallery {
                         .size(14)
                         .style(design::input),
                 );
+                if self.form.self_hosted {
+                    card = card.push(text("Server").font(design::MEDIUM).size(13));
+                    card = card.push(
+                        text_input("https://drive.example.org", &self.form.server)
+                            .on_input(Message::Server)
+                            .padding(14)
+                            .size(14)
+                            .style(design::input),
+                    );
+                    let note = match proton_gallery_drive_rs::server::parse(&self.form.server) {
+                        Err(error) => Some(error.to_string()),
+                        Ok(Some(base)) if proton_gallery_drive_rs::server::is_plaintext(&base) => Some(
+                            "Plain http sends your session to this server unencrypted. Photos stay end-to-end encrypted.".to_owned(),
+                        ),
+                        _ => None,
+                    };
+                    if let Some(note) = note.filter(|_| !self.form.server.trim().is_empty()) {
+                        card = card.push(text(note).size(12).style(design::muted));
+                    }
+                }
                 card = card.push(text("Password").font(design::MEDIUM).size(13));
                 card = card.push(
                     text_input("Password", &self.form.password)
@@ -3523,6 +3583,19 @@ impl Gallery {
                     .width(Length::Fill)
                     .padding(14)
                     .style(design::primary),
+                );
+                card = card.push(
+                    button(
+                        text(if self.form.self_hosted {
+                            "Use Proton instead"
+                        } else {
+                            "Self-hosted server (Axion)…"
+                        })
+                        .size(13),
+                    )
+                    .on_press_maybe((!busy).then_some(Message::ToggleSelfHosted))
+                    .padding([6, 0])
+                    .style(button::text),
                 );
             }
         }

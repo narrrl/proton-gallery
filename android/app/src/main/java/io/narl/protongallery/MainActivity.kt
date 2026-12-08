@@ -1,5 +1,6 @@
 package io.narl.protongallery
 
+import io.narl.protongallery.bridge.SignInStage
 import android.Manifest
 import android.content.ClipData
 import android.content.Intent
@@ -41,6 +42,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    /** The launcher icon to show next: Axion's, Proton's, or `null` while unknown. */
+    @Volatile private var axionIcon: Boolean? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CrashLog.install(this)
@@ -54,12 +58,22 @@ class MainActivity : ComponentActivity() {
         lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
             override fun onStop(owner: androidx.lifecycle.LifecycleOwner) {
                 if (!isChangingConfigurations) lifecycleScope.launch { Originals.trim(applicationContext) }
+                // The launcher icon follows the account's server once out of sight.
+                if (!isChangingConfigurations) axionIcon?.let { AppIcon.apply(applicationContext, it) }
             }
         })
         setContent {
             val model: GalleryViewModel = viewModel()
             val state by model.state.collectAsStateWithLifecycle()
             val account by model.account.collectAsStateWithLifecycle()
+            // Known once an account connects, or signs out after one did; until
+            // then the icon stays as it is, so a slow restore changes nothing.
+            SideEffect {
+                when {
+                    account.connected -> axionIcon = account.selfHosted
+                    axionIcon != null && account.status.stage == SignInStage.SIGNED_OUT -> axionIcon = false
+                }
+            }
             // Not read here: only the activity line shows it, so its updates
             // recompose that line instead of the whole screen.
             val syncProgress = model.syncProgress.collectAsStateWithLifecycle()
@@ -179,7 +193,7 @@ class MainActivity : ComponentActivity() {
             }
             val media = remember { MediaActions(share = model::share, largePhoto = model::largePhoto, original = model::original, stream = model::videoStream, delete = model::delete,
                 favorite = model::favorite, forgetPrivate = model::forgetPrivate) }
-            GalleryTheme(theme) {
+            GalleryTheme(theme, axion = account.selfHosted) {
                 val page = outlinePage?.takeIf { it.matches(location, account.generation) }
                 val details = detailsPage?.takeIf { it.matches(location, account.generation) }?.value
                 val load = when {

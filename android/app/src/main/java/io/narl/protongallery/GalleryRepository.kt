@@ -67,7 +67,7 @@ class GalleryRepository private constructor(private val context: Context) {
     }
     suspend fun restoreSession() = withContext(Native) { engine.restoreSession() }
     suspend fun accountStatus() = withContext(Native) { engine.accountStatus() }
-    suspend fun signIn(username: String, password: String) = withContext(Native) { engine.signIn(username, password) }
+    suspend fun signIn(server: String, username: String, password: String) = withContext(Native) { engine.signInAt(server, username, password) }
     suspend fun secondFactor(code: String) = withContext(Native) { engine.submitSecondFactor(code) }
     suspend fun mailboxPassword(password: String) = withContext(Native) { engine.submitMailboxPassword(password) }
     suspend fun verification(token: String) = withContext(Native) { engine.submitVerification(token) }

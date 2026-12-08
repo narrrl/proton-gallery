@@ -128,7 +128,7 @@ fn elapsed(start: Instant) -> String {
 
 /// Check each step to Proton on its own: name lookup, TCP, then a real API
 /// request through the same client the app signs in with.
-pub(crate) async fn connection_report() -> String {
+pub(crate) async fn connection_report(server: Option<String>) -> String {
     let mut out = String::new();
     let _ = writeln!(
         out,
@@ -148,7 +148,23 @@ pub(crate) async fn connection_report() -> String {
     );
 
     let start = Instant::now();
-    let lookup = tokio::time::timeout(STEP_TIMEOUT, tokio::net::lookup_host((HOST, 443))).await;
+    // The account's own server, when it is self-hosted; Proton's otherwise.
+    let (host, port) = match server.as_deref() {
+        None => (HOST.to_owned(), 443),
+        Some(base) => {
+            let authority = proton_gallery_drive_rs::server::host(base);
+            let default = if base.starts_with("http://") { 80 } else { 443 };
+            let (host, port) = match authority.strip_prefix('[') {
+                Some(v6) => v6
+                    .split_once(']')
+                    .map_or((v6, ""), |(h, rest)| (h, rest.trim_start_matches(':'))),
+                None => authority.split_once(':').unwrap_or((authority, "")),
+            };
+            (host.to_owned(), port.parse().unwrap_or(default))
+        }
+    };
+    let lookup =
+        tokio::time::timeout(STEP_TIMEOUT, tokio::net::lookup_host((host.as_str(), port))).await;
     let addresses: Vec<std::net::SocketAddr> = match lookup {
         Ok(Ok(found)) => found.collect(),
         Ok(Err(error)) => {
@@ -184,8 +200,14 @@ pub(crate) async fn connection_report() -> String {
     }
 
     let start = Instant::now();
-    let config = proton_gallery_drive_rs::client_configuration();
-    let request = proton_sdk::http::get_unauthenticated::<serde_json::Value>(&config, "tests/ping");
+    let config = proton_gallery_drive_rs::client_configuration_for(server.as_deref());
+    // Axion has no `tests/ping`; it answers `x/v1/capabilities` without a session.
+    let path = if server.is_some() {
+        "x/v1/capabilities"
+    } else {
+        "tests/ping"
+    };
+    let request = proton_sdk::http::get_unauthenticated::<serde_json::Value>(&config, path);
     let _ = match tokio::time::timeout(Duration::from_secs(60), request).await {
         Ok(Ok(_)) => writeln!(out, "Proton API: ok in {}", elapsed(start)),
         Ok(Err(error)) => writeln!(
@@ -213,7 +235,8 @@ impl GalleryEngine {
     /// A plain-text report a tester can copy. Takes up to about two minutes
     /// when every step times out.
     pub fn connection_report(&self) -> String {
-        self.runtime.block_on(connection_report())
+        self.runtime
+            .block_on(connection_report(self.app.account_server()))
     }
 }
 

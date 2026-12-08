@@ -62,6 +62,9 @@ pub struct AccountStatus {
     pub username: String,
     pub verification_url: Option<String>,
     pub persistence_failed: bool,
+    /// The host of the self-hosted server the account is on; `None` for Proton.
+    #[uniffi(default = None)]
+    pub server_host: Option<String>,
 }
 
 impl From<proton_gallery_app_rs::AccountState> for AccountStatus {
@@ -77,7 +80,41 @@ impl From<proton_gallery_app_rs::AccountState> for AccountStatus {
             username: state.username,
             verification_url: state.verification_url,
             persistence_failed: state.persistence_failed,
+            server_host: None,
         }
+    }
+}
+
+/// A server address as typed in the sign-in form, checked.
+#[derive(uniffi::Record)]
+pub struct ServerCheck {
+    /// Why the address can't be used; `None` when it can.
+    pub error: Option<String>,
+    /// Whether it is a self-hosted server rather than Proton.
+    pub self_hosted: bool,
+    /// Whether the session would travel unencrypted (plain http off this device).
+    pub plaintext: bool,
+}
+
+/// Check a server address the way sign-in will read it.
+#[uniffi::export]
+pub fn check_server(address: String) -> ServerCheck {
+    match proton_gallery_drive_rs::server::parse(&address) {
+        Ok(None) => ServerCheck {
+            error: None,
+            self_hosted: false,
+            plaintext: false,
+        },
+        Ok(Some(base)) => ServerCheck {
+            error: None,
+            self_hosted: true,
+            plaintext: proton_gallery_drive_rs::server::is_plaintext(&base),
+        },
+        Err(error) => ServerCheck {
+            error: Some(error.to_string()),
+            self_hosted: true,
+            plaintext: false,
+        },
     }
 }
 
@@ -107,13 +144,32 @@ impl GalleryEngine {
         Ok(())
     }
     pub fn account_status(&self) -> AccountStatus {
-        self.app.account_state().into()
+        AccountStatus {
+            server_host: self.account_server_host(),
+            ..self.app.account_state().into()
+        }
     }
     pub fn sign_in(&self, username: String, password: String) -> Result<(), GalleryError> {
+        self.sign_in_at(String::new(), username, password)
+    }
+    /// Sign in on a server: empty or `proton` is Proton, anything else a
+    /// self-hosted server such as Axion.
+    pub fn sign_in_at(
+        &self,
+        server: String,
+        username: String,
+        password: String,
+    ) -> Result<(), GalleryError> {
         let password = zeroize::Zeroizing::new(password);
         self.runtime
-            .block_on(self.app.sign_in(username, password))?;
+            .block_on(self.app.sign_in_at(&server, username, password))?;
         Ok(())
+    }
+    /// The host of the self-hosted server the account is on; `None` for Proton.
+    pub fn account_server_host(&self) -> Option<String> {
+        self.app
+            .account_server()
+            .map(|base| proton_gallery_drive_rs::server::host(&base).to_owned())
     }
     pub fn submit_second_factor(&self, code: String) -> Result<(), GalleryError> {
         self.runtime.block_on(self.app.submit_second_factor(code))?;

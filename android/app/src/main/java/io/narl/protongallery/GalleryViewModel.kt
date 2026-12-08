@@ -193,7 +193,7 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
             } finally { closingAccount = false; mutableAccount.update { it.copy(busy = false) } }
         }
     }
-    fun signIn(username: String, password: String) = authenticate { it.signIn(username, password) }
+    fun signIn(server: String, username: String, password: String) = authenticate { it.signIn(server, username, password) }
     fun secondFactor(code: String) = authenticate { it.secondFactor(code) }
     fun mailboxPassword(password: String) = authenticate { it.mailboxPassword(password) }
     fun verification(token: String) = authenticate { it.verification(token) }

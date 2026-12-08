@@ -24,6 +24,8 @@ data class AccountState(
     val checking: Boolean = false,
 ) {
     val connected get() = status.stage == SignInStage.CONNECTED
+    /** Signed in to a self-hosted server such as Axion rather than Proton. */
+    val selfHosted get() = connected && status.serverHost != null
 }
 
 /** Items found so far by the running syncs. Kept apart from [AccountState]: it
