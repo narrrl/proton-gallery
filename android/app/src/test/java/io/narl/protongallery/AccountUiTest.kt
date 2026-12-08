@@ -69,7 +69,9 @@ class AccountUiTest {
         render(AccountState(status = AccountStatus(SignInStage.CONNECTED, "fixture-user", null, false), visible = true))
         compose.onNodeWithText("Android photo picker").performScrollTo().assertIsDisplayed()
         // Robolectric's media provider allows no cloud apps, like most phones.
-        compose.onNodeWithText("adb shell device_config put mediaprovider allowed_cloud_providers io.narl.protongallery")
+        // The flavour's own package: io.narl.protongallery, or .axion for the Axion build.
+        val app = org.robolectric.RuntimeEnvironment.getApplication().packageName
+        compose.onNodeWithText("adb shell device_config put mediaprovider allowed_cloud_providers $app")
             .performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Copy command").assertExists()
         compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/photo-picker-setup-dark.png")
