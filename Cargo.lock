@@ -620,6 +620,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "axion-client"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8015883ddd6e27d7513dd08edc8819718b66d22ea928bc9e10c32de7ff9e3905"
+dependencies = [
+ "base64 0.22.1",
+ "futures-util",
+ "proton-sdk",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "base16ct"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5012,6 +5029,7 @@ name = "pg-desktop"
 version = "0.7.1"
 dependencies = [
  "async-trait",
+ "axion-client",
  "chrono",
  "directories",
  "gstreamer",
@@ -5046,6 +5064,8 @@ name = "pg-mobile"
 version = "0.7.1"
 dependencies = [
  "android_logger",
+ "async-trait",
+ "axion-client",
  "hex",
  "jni 0.21.1",
  "log",

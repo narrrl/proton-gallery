@@ -10,6 +10,8 @@ mod albums;
 #[allow(unsafe_code)] // The JVM requires one exported JNI symbol. No unsafe memory access.
 mod android_tls;
 mod authentication;
+#[cfg(feature = "axion")]
+mod axion;
 mod backup_albums;
 mod diagnostics;
 mod originals;
@@ -284,6 +286,9 @@ impl GalleryEngine {
             .map_err(proton_gallery_rs::Error::Io)?;
         let root = PathBuf::from(data_dir);
         diagnostics::set_panic_file(root.join("last-panic.txt"));
+        #[cfg(feature = "axion")]
+        let app = runtime.block_on(axion::open(root, vault))?;
+        #[cfg(not(feature = "axion"))]
         let app = runtime.block_on(proton_gallery_app_rs::App::open(root, vault))?;
         Ok(Arc::new(Self { runtime, app }))
     }

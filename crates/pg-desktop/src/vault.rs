@@ -5,7 +5,11 @@ use proton_auth_rs::{KeyringStore, SecretStore};
 use proton_gallery_drive_rs::auth::{AuthError, CredentialVault, Result};
 use std::sync::{Mutex, OnceLock};
 
+#[cfg(not(feature = "axion"))]
 const SERVICE: &str = "io.narl.protongallery";
+// The Axion build keeps its own session: neither build resumes the other's.
+#[cfg(feature = "axion")]
+const SERVICE: &str = crate::axion::KEYRING_SERVICE;
 const USER: &str = "proton-session";
 
 /// The system keyring, connected once per process. It reconnects when the

@@ -19,6 +19,8 @@ proton-auth-rs = "0.3"
 proton-media-rs = { version = "0.4", features = ["image"] }
 proton-sdk = "0.15.1"
 proton-drive-rs = "0.15.1"
+# Axion's own API, for the `axion` builds only (docs: README, "Axion build").
+axion-client = "0.1.1"
 aes-gcm = { version = "0.11", features = ["zeroize"] }
 anyhow = "1"
 async-trait = "0.1"
