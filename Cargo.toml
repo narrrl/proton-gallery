@@ -11,14 +11,14 @@ license = "MIT"
 [workspace.dependencies]
 # Gallery core, Drive adapter and app services, shared with proton-drive-linux
 # through crates.io (https://github.com/narrrl/proton-rs).
-proton-gallery-rs = "0.1.5"
+proton-gallery-rs = "0.2.0"
 proton-map-rs = "0.1.0"
-proton-gallery-drive-rs = "0.1.4"
-proton-gallery-app-rs = "0.1.2"
-proton-auth-rs = "0.1"
-proton-media-rs = { version = "0.1.1", features = ["image"] }
-proton-sdk = "=0.12.11"
-proton-drive-rs = "=0.12.11"
+proton-gallery-drive-rs = "0.2.0"
+proton-gallery-app-rs = "0.2.0"
+proton-auth-rs = "0.2"
+proton-media-rs = { version = "0.3", features = ["image"] }
+proton-sdk = "0.14"
+proton-drive-rs = "0.14"
 aes-gcm = { version = "0.11", features = ["zeroize"] }
 anyhow = "1"
 async-trait = "0.1"
@@ -26,7 +26,7 @@ clap = { version = "4", features = ["derive"] }
 directories = "6"
 getrandom = "0.4"
 hex = "0.4"
-rusqlite = { version = "0.41", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 rpassword = "7"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
