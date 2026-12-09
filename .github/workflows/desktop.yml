@@ -9,6 +9,29 @@ permissions:
   contents: read
 
 jobs:
+  # The Proton builds never link Axion's client; the `axion` builds do.
+  axion-separation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      # The tree is read whole before grep, so an early grep exit can't
+      # turn a SIGPIPE into a pass.
+      - name: The Proton builds have no Axion code; the Axion builds do
+        run: |
+          for crate in pg-desktop pg-mobile; do
+            proton=$(cargo tree --locked -e normal -p "$crate")
+            axion=$(cargo tree --locked -e normal -p "$crate" --features axion)
+            if grep -q axion-client <<<"$proton"; then
+              echo "::error::$crate links axion-client without --features axion"
+              exit 1
+            fi
+            if ! grep -q axion-client <<<"$axion"; then
+              echo "::error::$crate --features axion lacks axion-client"
+              exit 1
+            fi
+          done
+
   desktop:
     strategy:
       fail-fast: false

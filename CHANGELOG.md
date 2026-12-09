@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Fixed
+
+- Axion build: signing in again to an Axion server is now checked against the
+  sign-in key pinned the first time, also after signing out. The pins are kept
+  in `axion-pins.json` in the app's data folder; a server whose key changed is
+  refused with "This server’s sign-in key changed".
+- Axion build: a session saved before keys were pinned resumes instead of
+  asking to sign in again.
+
+### Changed
+
+- The desktop and Android Axion builds share one sign-in crate (`pg-axion`),
+  built on axion-client 0.1.2. CI checks that the Proton builds don't link
+  axion-client.
+
 ## 0.8.0
 
 ### Install

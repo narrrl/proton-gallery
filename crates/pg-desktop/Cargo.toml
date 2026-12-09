@@ -8,15 +8,14 @@ license.workspace = true
 
 [features]
 # The Axion build: sign in to self-hosted Axion servers, `--theme axion`.
-axion = ["dep:axion-client", "dep:async-trait"]
+axion = ["dep:pg-axion"]
 
 [[bin]]
 name = "proton-gallery"
 path = "src/main.rs"
 
 [dependencies]
-axion-client = { workspace = true, optional = true }
-async-trait = { workspace = true, optional = true }
+pg-axion = { workspace = true, optional = true }
 proton-gallery-app-rs.workspace = true
 proton-gallery-rs.workspace = true
 proton-map-rs.workspace = true

@@ -1,0 +1,19 @@
+[package]
+name = "pg-axion"
+description = "Signing in to self-hosted Axion servers, shared by the desktop and mobile Axion builds"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+axion-client.workspace = true
+async-trait.workspace = true
+proton-gallery-drive-rs.workspace = true
+proton-sdk.workspace = true
+tempfile.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/pg-cli", "crates/pg-mobile", "crates/pg-desktop"]
+members = ["crates/pg-cli", "crates/pg-mobile", "crates/pg-desktop", "crates/pg-axion"]
 
 [workspace.package]
 version = "0.8.0"
@@ -20,7 +20,8 @@ proton-media-rs = { version = "0.4", features = ["image"] }
 proton-sdk = "0.15.1"
 proton-drive-rs = "0.15.1"
 # Axion's own API, for the `axion` builds only (docs: README, "Axion build").
-axion-client = "0.1.1"
+axion-client = "0.1.2"
+pg-axion = { path = "crates/pg-axion" }
 aes-gcm = { version = "0.11", features = ["zeroize"] }
 anyhow = "1"
 async-trait = "0.1"

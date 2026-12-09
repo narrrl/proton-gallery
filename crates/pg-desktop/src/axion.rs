@@ -5,11 +5,11 @@
 //! Proton. Only `--features axion` compiles this module; the Proton build has
 //! no server field and never contacts anything but Proton.
 use crate::design::Colors;
-use axion_client::{Pinned, Server, ServerIdentity};
 use iced::widget::{button, column, text, text_input};
 use iced::{Color, Element, Task, Theme, color};
-use proton_gallery_drive_rs::connector::{Connection, ServerConnector};
-use proton_sdk::config::ProtonClientConfiguration;
+use pg_axion::address_problem;
+use pg_axion::axion_client::{Server, ServerIdentity};
+use proton_gallery_drive_rs::connector::ServerConnector;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, OnceLock};
 use std::time::Duration;
@@ -21,81 +21,10 @@ use std::time::Duration;
 pub const KEYRING_SERVICE: &str = "io.narl.protongallery.axion";
 pub const DATA_SUBDIR: &str = "desktop-axion";
 
-/// Signs in to Axion servers through axion-client; Proton stays Proton.
-#[derive(Debug, Default)]
-pub struct AxionConnector;
-
-pub fn connector() -> Arc<dyn ServerConnector> {
-    Arc::new(AxionConnector)
-}
-
-#[async_trait::async_trait]
-impl ServerConnector for AxionConnector {
-    fn parse(&self, input: &str) -> Result<Option<String>, &'static str> {
-        Server::parse(input)
-            .map(|server| server.map(|server| server.base_url().to_owned()))
-            .map_err(|_| address_problem(input))
-    }
-
-    async fn connect(
-        &self,
-        server: &str,
-        base: ProtonClientConfiguration,
-    ) -> Result<Connection, &'static str> {
-        let server = Server::parse(server)
-            .ok()
-            .flatten()
-            .ok_or("That isn’t an Axion server address.")?;
-        let identity = ServerIdentity::probe(&server, &base)
-            .await
-            .map_err(connect_problem)?;
-        let config = identity.configure(base, None).map_err(connect_problem)?;
-        Ok(Connection {
-            config,
-            public_link_base: Some(identity.public_link_base().to_owned()),
-            state: Some(identity.pinned().encode()),
-        })
-    }
-
-    fn resume(
-        &self,
-        _server: &str,
-        state: Option<&str>,
-        base: ProtonClientConfiguration,
-    ) -> Result<Connection, &'static str> {
-        const UNREADABLE: &str = "The saved Axion server couldn’t be read. Sign in again.";
-        let pinned = Pinned::decode(state.ok_or(UNREADABLE)?).map_err(|_| UNREADABLE)?;
-        let config = pinned.configure(base).map_err(|_| UNREADABLE)?;
-        Ok(Connection {
-            config,
-            public_link_base: Some(pinned.public_link_base.clone()),
-            state: Some(pinned.encode()),
-        })
-    }
-}
-
-/// Why `input` can't be a server address, in a word the sign-in form can show.
-fn address_problem(input: &str) -> &'static str {
-    let lower = input.trim().to_ascii_lowercase();
-    if lower.starts_with("https://") || lower.starts_with("http://") {
-        "That isn’t a server address."
-    } else {
-        "A server address starts with https:// or http://."
-    }
-}
-
-fn connect_problem(error: axion_client::Error) -> &'static str {
-    match error {
-        axion_client::Error::NotAxion(_) => "That server isn’t an Axion server.",
-        axion_client::Error::ModulusKeyChanged { .. } => {
-            "This server’s sign-in key changed. Ask its operator before signing in."
-        }
-        axion_client::Error::InvalidServer(_) => "That isn’t an Axion server address.",
-        axion_client::Error::Proton(_) | axion_client::Error::Transport(_) => {
-            "The server couldn’t be reached."
-        }
-        _ => "The server’s answer couldn’t be read.",
-    }
+/// Signs in to Axion servers; Proton stays Proton. The servers' pinned keys
+/// are kept in `data_dir`, across sign-outs.
+pub fn connector(data_dir: &std::path::Path) -> Arc<dyn ServerConnector> {
+    Arc::new(pg_axion::AxionConnector::in_root(data_dir))
 }
 
 /// Whether the signed-in account is on an Axion server.
@@ -216,7 +145,7 @@ impl ServerField {
                 ServerIdentity::probe(&server, &proton_gallery_drive_rs::client_configuration())
                     .await
                     .map(|identity| identity.name().to_owned())
-                    .map_err(|error| connect_problem(error).to_owned())
+                    .map_err(|error| error.user_message().to_owned())
             },
             move |result| ServerMessage::Probed(request, result),
         )
@@ -381,49 +310,6 @@ pub fn theme(mode: iced::theme::Mode) -> Theme {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn base() -> ProtonClientConfiguration {
-        proton_gallery_drive_rs::client_configuration()
-    }
-
-    #[test]
-    fn proton_addresses_stay_proton_and_others_are_checked() {
-        let connector = AxionConnector;
-        assert_eq!(connector.parse(""), Ok(None));
-        assert_eq!(connector.parse("proton"), Ok(None));
-        assert_eq!(connector.parse("https://drive-api.proton.me"), Ok(None));
-        assert_eq!(
-            connector.parse("https://drive.example.org"),
-            Ok(Some("https://drive.example.org/".to_owned()))
-        );
-        assert_eq!(
-            connector.parse("drive.example.org"),
-            Err("A server address starts with https:// or http://.")
-        );
-    }
-
-    #[test]
-    fn a_saved_server_resumes_offline_and_never_verifies_with_proton() {
-        let pinned = Pinned {
-            server: "https://drive.example.org/".into(),
-            modulus_key: None,
-            public_link_base: "https://drive.example.org".into(),
-        };
-        let connection = AxionConnector
-            .resume("https://drive.example.org/", Some(&pinned.encode()), base())
-            .unwrap();
-        assert_eq!(connection.config.base_url, "https://drive.example.org/");
-        assert!(connection.config.verification_base.is_none());
-        assert_eq!(
-            connection.public_link_base.as_deref(),
-            Some("https://drive.example.org")
-        );
-        assert!(
-            AxionConnector
-                .resume("https://drive.example.org/", None, base())
-                .is_err()
-        );
-    }
 
     #[test]
     fn the_field_signs_in_to_proton_until_opened() {
