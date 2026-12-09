@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Publish the packages in this directory to their AUR repositories.
 #
-# Usage: ./push.sh [pkgbase ...]        (default: all three)
+# Usage: ./push.sh [pkgbase ...]        (default: all of them)
 #        MESSAGE="..." ./push.sh        (custom commit message)
 set -euo pipefail
 
@@ -9,7 +9,7 @@ cd "$(dirname "$(readlink -f "$0")")"
 
 packages=("$@")
 if [[ ${#packages[@]} -eq 0 ]]; then
-  packages=(proton-gallery proton-gallery-git proton-gallery-bin)
+  packages=(proton-gallery proton-gallery-git proton-gallery-bin axion-gallery-bin)
 fi
 
 workdir="$(mktemp -d)"

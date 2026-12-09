@@ -1,6 +1,6 @@
 # AUR packages
 
-The source of truth for the three AUR packages of this project. Each
+The source of truth for the four AUR packages of this project. Each
 subdirectory is the full content of one AUR git repository (`pkgbase` = the
 directory name):
 
@@ -9,8 +9,12 @@ directory name):
 | `proton-gallery` | Builds the latest tagged release from source | `ssh://aur@aur.archlinux.org/proton-gallery.git` |
 | `proton-gallery-git` | Builds `main` from git | `ssh://aur@aur.archlinux.org/proton-gallery-git.git` |
 | `proton-gallery-bin` | Repackages the `.deb` from the GitHub release | `ssh://aur@aur.archlinux.org/proton-gallery-bin.git` |
+| `axion-gallery-bin` | Installs the Axion build (`axion-gallery`) from the release's `axion-gallery-*-x86_64-linux.tar.gz` | `ssh://aur@aur.archlinux.org/axion-gallery-bin.git` |
 
-The three packages conflict with each other. `packaging/PKGBUILD` is a
+The three `proton-gallery` packages conflict with each other. `axion-gallery-bin`
+is the separate [Axion build](../../README.md#axion-build), for self-hosted Axion
+servers (not affiliated with Proton AG); it installs only `axion-gallery` and can
+sit next to any of them. `packaging/PKGBUILD` is a
 different thing: it builds the checkout it sits in, for `makepkg -fi` during
 development, and is never published.
 
@@ -25,7 +29,7 @@ and built packages never reach the AUR.
 `.github/workflows/aur.yml` does this automatically:
 
 - **On a release tag**, the release workflow calls it once the GitHub release is
-  published. It runs `./update.sh <version>`, pushes all three packages with
+  published. It runs `./update.sh <version>`, pushes all four packages with
   `./push.sh`, and commits the updated recipes back to `main` as
   `chore(aur): update packages to <version>`.
 - **On a push to `main` that changes `proton-gallery-git/`**, it regenerates
