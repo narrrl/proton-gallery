@@ -160,7 +160,7 @@ jobs:
             echo "::error::Missing changelog entry for $version"
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" proton-gallery-*.apk proton-gallery_*.deb proton-gallery-*.rpm proton-gallery-*-x86_64-windows.zip proton-gallery-*-x64.msi packaging/RPM-GPG-KEY-proton-gallery \
+          gh release create "$GITHUB_REF_NAME" proton-gallery-*.apk proton-gallery_*.deb proton-gallery-*.rpm proton-gallery-*-x86_64-windows.zip proton-gallery-*-x64.msi axion-gallery-*-x86_64-linux.tar.gz packaging/RPM-GPG-KEY-proton-gallery \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag --title "Proton Gallery $version" --generate-notes --notes-file "$notes"
 

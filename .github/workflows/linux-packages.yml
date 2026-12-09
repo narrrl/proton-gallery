@@ -49,10 +49,26 @@ jobs:
             test -s "$stage$icon"
             test -x "$stage/usr/bin/proton-gallery"
           done
+      - name: Build the Axion tarball
+        run: |
+          version="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "pg-desktop") | .version')"
+          cargo build --release --locked -p pg-desktop --bin proton-gallery --features axion
+          stage="$RUNNER_TEMP/axion-gallery-$version"
+          mkdir -p "$stage"
+          install -m 755 target/release/proton-gallery "$stage/axion-gallery"
+          cp LICENSE "$stage/"
+          printf '%s\n' \
+            "Axion Gallery $version, the Axion build of Proton Gallery." \
+            "It signs in to Proton and to a self-hosted Axion server." \
+            "Axion is not affiliated with Proton AG: https://github.com/narrrl/axion/blob/main/docs/AXION.md" \
+            > "$stage/README"
+          tar -C "$RUNNER_TEMP" -czf "dist/axion-gallery-$version-x86_64-linux.tar.gz" "axion-gallery-$version"
+          tar -tzf "dist/axion-gallery-$version-x86_64-linux.tar.gz"
       - uses: actions/upload-artifact@v4
         with:
           name: proton-gallery-linux-packages
           path: |
             dist/*.deb
             dist/*.rpm
+            dist/axion-gallery-*.tar.gz
           if-no-files-found: error
