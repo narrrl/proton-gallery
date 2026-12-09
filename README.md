@@ -104,7 +104,7 @@ Actual Android UI captures using the same public demo photographs as Proton Driv
 | Android 12 or later | Signed APK for arm64 and x86_64, `proton-gallery-v*.apk`, from [GitHub Releases](https://github.com/narrrl/proton-gallery/releases/latest). To get updates automatically, use [Obtainium](#android-updates-with-obtainium). |
 | Ubuntu 24.04 and Debian 13 (x86_64) | Download the `.deb` from the release and install with `sudo apt install ./proton-gallery_*_amd64.deb`. [Linux packaging guide](packaging/README.md) |
 | Fedora (x86_64) | Download the signed `.rpm` and public key from the release. [Install and verify the RPM](packaging/README.md#debian-ubuntu-and-fedora) |
-| Arch Linux (x86_64) | From the AUR: `proton-gallery`, `proton-gallery-bin` or `proton-gallery-git` (for example `paru -S proton-gallery-bin`). To build a checkout instead, run `cd packaging && makepkg -fi` in it. Use `makepkg -sfi` if dependencies are missing. [Arch prerequisites](packaging/README.md#arch-linux) |
+| Arch Linux (x86_64) | From the AUR: `proton-gallery`, `proton-gallery-bin` or `proton-gallery-git` (for example `paru -S proton-gallery-bin`), and `axion-gallery-bin` for the [Axion build](#axion-build). To build a checkout instead, run `cd packaging && makepkg -fi` in it. Use `makepkg -sfi` if dependencies are missing. [Arch prerequisites](packaging/README.md#arch-linux) |
 | Windows 10 and 11 (x86_64) | Download the `.msi` installer, or the portable `.zip`, from the release. [Desktop guide](docs/DESKTOP.md#windows) |
 
 Linux packages install the **Proton Gallery** launcher, icon, and `proton-gallery` command.
@@ -219,6 +219,9 @@ Axion build can also sign in to an Axion server:
   (Obtainium can keep it updated, see
   [Android updates with Obtainium](#android-updates-with-obtainium)) and
   `axion-gallery-*-x86_64-linux.tar.gz` with the Linux desktop binary.
+- Arch Linux: `axion-gallery-bin` on the AUR installs that binary as
+  `axion-gallery` (for example `paru -S axion-gallery-bin`). It can be
+  installed next to the regular `proton-gallery` packages.
 - Android: the `axion` product flavour (`assembleAxionDebug`,
   `scripts/build-signed-android.py --flavour axion`) is a separate app,
   `io.narl.protongallery.axion`, named Axion Gallery with Axion's icon and
