@@ -226,8 +226,10 @@ Axion build can also sign in to an Axion server:
   is the `proton` flavour.
 
 Either way, signing in to Proton works as in the regular build. An Axion
-server's sign-in key is pinned on first use, and Proton's CAPTCHA page is
-never shown for an Axion server.
+server's sign-in key is pinned on first use and kept across sign-outs
+(`axion-pins.json` in the app's data folder), so a later sign-in to a server
+whose key changed is refused. Proton's CAPTCHA page is never shown for an
+Axion server. Both builds share the sign-in code in `crates/pg-axion`.
 
 ## Documentation
 

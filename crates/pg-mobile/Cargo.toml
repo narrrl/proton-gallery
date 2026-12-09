@@ -12,7 +12,7 @@ crate-type = ["cdylib", "rlib"]
 [features]
 bindgen = ["uniffi/cli"]
 # Sign in to self-hosted Axion servers too (the Android `axion` flavour).
-axion = ["dep:axion-client", "dep:async-trait"]
+axion = ["dep:pg-axion"]
 
 [[bin]]
 name = "pg-bindgen"
@@ -20,8 +20,7 @@ path = "src/bin/pg-bindgen.rs"
 required-features = ["bindgen"]
 
 [dependencies]
-axion-client = { workspace = true, optional = true }
-async-trait = { workspace = true, optional = true }
+pg-axion = { workspace = true, optional = true }
 proton-gallery-rs.workspace = true
 proton-map-rs.workspace = true
 proton-gallery-app-rs.workspace = true

@@ -612,7 +612,7 @@ async fn open_app(
     vault: Arc<dyn proton_gallery_drive_rs::auth::CredentialVault>,
 ) -> proton_gallery_app_rs::Result<App> {
     #[cfg(feature = "axion")]
-    return App::open_with_connector(data_dir, vault, crate::axion::connector()).await;
+    return App::open_with_connector(data_dir, vault, crate::axion::connector(data_dir)).await;
     #[cfg(not(feature = "axion"))]
     App::open(data_dir, vault).await
 }
