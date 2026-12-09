@@ -101,13 +101,27 @@ Actual Android UI captures using the same public demo photographs as Proton Driv
 
 | Platform | Installation |
 | --- | --- |
-| Android 12 or later | Signed APK for arm64 and x86_64. [GitHub Releases](https://github.com/narrrl/proton-gallery/releases/latest) |
+| Android 12 or later | Signed APK for arm64 and x86_64, `proton-gallery-v*.apk`, from [GitHub Releases](https://github.com/narrrl/proton-gallery/releases/latest). To get updates automatically, use [Obtainium](#android-updates-with-obtainium). |
 | Ubuntu 24.04 and Debian 13 (x86_64) | Download the `.deb` from the release and install with `sudo apt install ./proton-gallery_*_amd64.deb`. [Linux packaging guide](packaging/README.md) |
 | Fedora (x86_64) | Download the signed `.rpm` and public key from the release. [Install and verify the RPM](packaging/README.md#debian-ubuntu-and-fedora) |
 | Arch Linux (x86_64) | From the AUR: `proton-gallery`, `proton-gallery-bin` or `proton-gallery-git` (for example `paru -S proton-gallery-bin`). To build a checkout instead, run `cd packaging && makepkg -fi` in it. Use `makepkg -sfi` if dependencies are missing. [Arch prerequisites](packaging/README.md#arch-linux) |
 | Windows 10 and 11 (x86_64) | Download the `.msi` installer, or the portable `.zip`, from the release. [Desktop guide](docs/DESKTOP.md#windows) |
 
 Linux packages install the **Proton Gallery** launcher, icon, and `proton-gallery` command.
+
+### Android updates with Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) installs the APK from this
+repository's releases and updates it when a new one is published. In Obtainium,
+choose **Add App**, enter `https://github.com/narrrl/proton-gallery`, and set
+**Filter APKs by regular expression**:
+
+| App | Filter |
+| --- | --- |
+| Proton Gallery | `^proton-gallery-v[0-9.]+\.apk$` |
+| Axion Gallery ([Axion build](#axion-build)) | `^proton-gallery-axion-v[0-9.]+\.apk$` |
+
+The two apps have different IDs and can be installed side by side.
 
 ## Getting started
 
@@ -201,6 +215,10 @@ Axion build can also sign in to an Axion server:
   answers, and the window wears Axion's colours while the account is on one
   (`--theme axion|proton` or `PROTON_GALLERY_THEME` choose instead). Its
   session and library are kept apart from the regular build's.
+- Downloads: each release has `proton-gallery-axion-v*.apk` for Android
+  (Obtainium can keep it updated, see
+  [Android updates with Obtainium](#android-updates-with-obtainium)) and
+  `axion-gallery-*-x86_64-linux.tar.gz` with the Linux desktop binary.
 - Android: the `axion` product flavour (`assembleAxionDebug`,
   `scripts/build-signed-android.py --flavour axion`) is a separate app,
   `io.narl.protongallery.axion`, named Axion Gallery with Axion's icon and
