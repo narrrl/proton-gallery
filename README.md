@@ -187,10 +187,10 @@ real-account indexing, diagnostics, and the core storage boundaries.
 
 ## Axion build
 
-[Axion](https://git.narl.io/nvrl/axion) is a self-hosted, end-to-end
+[Axion](https://github.com/narrrl/axion) is a self-hosted, end-to-end
 encrypted drive server that speaks the Proton Drive API. It is not Proton, and
 neither Axion nor this app is affiliated with or endorsed by Proton AG.
-[What is whose](https://git.narl.io/nvrl/axion/src/branch/main/docs/AXION.md)
+[What is whose](https://github.com/narrrl/axion/blob/main/docs/AXION.md)
 explains how the two APIs and the apps fit together.
 
 The regular build talks to Proton only and contains no Axion code. A separate

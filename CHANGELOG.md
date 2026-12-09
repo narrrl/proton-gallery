@@ -5,7 +5,7 @@
 ### Added
 
 - An Axion build, for people whose library is on a self-hosted
-  [Axion](https://git.narl.io/nvrl/axion) server. Axion is not Proton; see the
+  [Axion](https://github.com/narrrl/axion) server. Axion is not Proton; see the
   README's "Axion build". On the desktop it is `--features axion`; on Android
   the new `axion` product flavour, a separate app
   (`io.narl.protongallery.axion`) with Axion's name, icon and colours. It signs
