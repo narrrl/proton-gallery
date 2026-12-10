@@ -14,7 +14,7 @@ license = "MIT"
 proton-gallery-rs = "0.2.1"
 proton-map-rs = "0.1.0"
 proton-gallery-drive-rs = "0.3.1"
-proton-gallery-app-rs = "0.3.1"
+proton-gallery-app-rs = "0.3.2"
 proton-auth-rs = "0.3"
 proton-media-rs = { version = "0.4", features = ["image"] }
 proton-sdk = "0.15.1"
