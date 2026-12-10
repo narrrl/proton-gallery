@@ -11,13 +11,22 @@
 //! server is kept in a [`Pins`] book in the app's data root
 //! ([`PINS_FILE`]), which outlives sign-outs, so the next sign-in to that
 //! server is checked against it.
+//!
+//! It also offers the server's hidden albums ([`AlbumPrivacy`]): a hidden
+//! album and its photos are missing from every Proton listing, and the
+//! gallery hides and shows albums on the server as well as in its own
+//! settings.
 
-use axion_client::{Pinned, Pins, Server};
-use proton_gallery_drive_rs::connector::{Connection, ServerConnector};
+use axion_client::{AxionSession, Pinned, Pins, Server, features};
+use proton_gallery_drive_rs::connector::{AlbumPrivacy, Connection, ServerConnector};
 use proton_sdk::config::ProtonClientConfiguration;
+use proton_sdk::http::ApiHttpClient;
+use proton_sdk::ids::NodeUid;
+use proton_sdk::session::ProtonApiSession;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
+use tokio::sync::OnceCell;
 
 pub use axion_client;
 
@@ -30,6 +39,9 @@ pub struct AxionConnector {
     /// Where the book is saved; `None` keeps it in memory only.
     file: Option<PathBuf>,
     pins: Mutex<Pins>,
+    /// The signed-in session's hidden albums, by session ID, so the server
+    /// is asked what it offers once per session.
+    albums: Mutex<Option<(String, Arc<HiddenAlbums>)>>,
 }
 
 impl AxionConnector {
@@ -44,6 +56,7 @@ impl AxionConnector {
         Self {
             file: Some(file),
             pins: Mutex::new(pins),
+            albums: Mutex::new(None),
         }
     }
 
@@ -52,6 +65,7 @@ impl AxionConnector {
         Self {
             file: None,
             pins: Mutex::new(Pins::default()),
+            albums: Mutex::new(None),
         }
     }
 
@@ -130,6 +144,98 @@ impl ServerConnector for AxionConnector {
             public_link_base: Some(resumed.pinned.public_link_base.clone()),
             state: Some(resumed.pinned.encode()),
         })
+    }
+
+    async fn album_privacy(
+        &self,
+        _server: &str,
+        session: &ProtonApiSession,
+    ) -> Result<Option<Arc<dyn AlbumPrivacy>>, &'static str> {
+        let id = session.session_id().as_str().to_owned();
+        let mut albums = self.albums.lock().unwrap();
+        let hidden = match &*albums {
+            Some((cached, hidden)) if *cached == id => hidden.clone(),
+            _ => {
+                let hidden = Arc::new(HiddenAlbums::new(session.http().clone()));
+                *albums = Some((id, hidden.clone()));
+                hidden
+            }
+        };
+        Ok(Some(hidden))
+    }
+}
+
+/// An Axion server's hidden albums. The server is asked what it offers on
+/// first use, so a gallery that opens offline still opens; one without
+/// hidden albums hides none and refuses to hide one.
+pub struct HiddenAlbums {
+    http: ApiHttpClient,
+    axion: OnceCell<Option<AxionSession>>,
+}
+
+impl std::fmt::Debug for HiddenAlbums {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("HiddenAlbums").finish_non_exhaustive()
+    }
+}
+
+impl HiddenAlbums {
+    fn new(http: ApiHttpClient) -> Self {
+        Self {
+            http,
+            axion: OnceCell::new(),
+        }
+    }
+
+    async fn axion(&self) -> Result<Option<&AxionSession>, &'static str> {
+        let axion = self
+            .axion
+            .get_or_try_init(|| async {
+                AxionSession::connect(&self.http)
+                    .await
+                    .map(|axion| axion.filter(|axion| axion.supports(features::HIDDEN_ALBUMS)))
+            })
+            .await
+            .map_err(|error| {
+                tracing::warn!("Axion capabilities: {error}");
+                "Couldn’t reach the Axion server."
+            })?;
+        Ok(axion.as_ref())
+    }
+}
+
+#[async_trait::async_trait]
+impl AlbumPrivacy for HiddenAlbums {
+    async fn hidden_albums(&self, volume: &str) -> Result<Vec<NodeUid>, &'static str> {
+        let Some(axion) = self.axion().await? else {
+            return Ok(vec![]);
+        };
+        let albums = axion.hidden_albums(volume).await.map_err(|error| {
+            tracing::warn!("Axion hidden albums: {error}");
+            "Couldn’t list the server’s hidden albums."
+        })?;
+        Ok(albums
+            .into_iter()
+            .map(|album| {
+                NodeUid::new(
+                    album.volume_id.as_str().into(),
+                    album.link_id.as_str().into(),
+                )
+            })
+            .collect())
+    }
+
+    async fn set_hidden(&self, album: &NodeUid, hidden: bool) -> Result<(), &'static str> {
+        let Some(axion) = self.axion().await? else {
+            return Err("This Axion server can’t hide albums. Update it to hide them there too.");
+        };
+        axion
+            .set_album_hidden(album.volume_id.as_str(), album.link_id.as_str(), hidden)
+            .await
+            .map_err(|error| {
+                tracing::warn!("Axion album visibility: {error}");
+                "Couldn’t hide or show the album on the Axion server."
+            })
     }
 }
 

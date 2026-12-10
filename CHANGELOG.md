@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- Axion build: albums hidden in Gallery are hidden on the Axion server too,
+  where they leave the timeline and every listing, Proton's apps included.
+  Albums hidden or shown in Axion's web app follow in Gallery. Needs
+  proton-gallery-app-rs 0.3.1 and axion-client 0.1.3.
+
 ### Fixed
 
 - Axion build: signing in again to an Axion server is now checked against the
