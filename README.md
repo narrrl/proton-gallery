@@ -234,6 +234,13 @@ server's sign-in key is pinned on first use and kept across sign-outs
 whose key changed is refused. Proton's CAPTCHA page is never shown for an
 Axion server. Both builds share the sign-in code in `crates/pg-axion`.
 
+On an Axion server that hides albums itself, a hidden album is hidden on the
+server too: the album and its photos leave the timeline, the album list and
+every other Proton listing, so they show up in no app, Proton's own included.
+Hiding or showing an album in Gallery reaches the server at the next settings
+sync, and an album hidden or shown in Axion's web app follows in Gallery. On
+Proton, hidden albums stay a Gallery setting as before.
+
 ## Documentation
 
 | Guide | Contents |
