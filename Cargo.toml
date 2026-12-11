@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/pg-cli", "crates/pg-mobile", "crates/pg-desktop", "crates/pg-axion"]
 
 [workspace.package]
-version = "0.9.0"
+version = "0.10.0"
 edition = "2024"
 rust-version = "1.96"
 license = "MIT"
@@ -11,10 +11,10 @@ license = "MIT"
 [workspace.dependencies]
 # Gallery core, Drive adapter and app services, shared with proton-drive-linux
 # through crates.io (https://github.com/narrrl/proton-rs).
-proton-gallery-rs = "0.2.1"
+proton-gallery-rs = "0.2.2"
 proton-map-rs = "0.1.0"
 proton-gallery-drive-rs = "0.3.1"
-proton-gallery-app-rs = "0.3.2"
+proton-gallery-app-rs = "0.3.3"
 proton-auth-rs = "0.3"
 proton-media-rs = { version = "0.4", features = ["image"] }
 proton-sdk = "0.15.1"

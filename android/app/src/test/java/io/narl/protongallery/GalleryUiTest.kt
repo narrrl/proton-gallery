@@ -35,6 +35,9 @@ import io.narl.protongallery.bridge.PhoneFolder
 import io.narl.protongallery.bridge.FreeUpSummary
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import io.narl.protongallery.bridge.SignInStage
+import io.narl.protongallery.bridge.KindFilter
+import io.narl.protongallery.bridge.OutlineFilter
+import io.narl.protongallery.bridge.StorageFilter
 import org.junit.Rule
 import org.junit.Test
 import org.junit.Assert.assertEquals
@@ -68,6 +71,76 @@ class GalleryUiTest {
         compose.onNodeWithText("Choose photos").performClick()
         assertEquals(1, picks)
         compose.onRoot().captureRoboImage("build/screenshots/empty-light.png")
+    }
+
+    @Test fun a_filter_is_one_button_with_a_dot_and_a_chip_that_clears_it() {
+        val chosen = mutableListOf<OutlineFilter>()
+        render(fixtureItems(), ThemeMode.Light, initialLocation = GalleryLocation(), photosTab = true, onFilter = { chosen += it })
+        compose.onNodeWithContentDescription("Filter").performClick()
+        compose.onNodeWithText("Stored").assertExists()
+        compose.onNodeWithText("Videos").performClick()
+        compose.onNodeWithText("Only on this phone").performClick()
+        assertEquals(OutlineFilter(KindFilter.VIDEOS, StorageFilter.PHONE_ONLY, false), chosen.last())
+        compose.onRoot().captureRoboImage("build/screenshots/filter-sheet.png")
+        compose.onNodeWithText("Reset").assertExists()
+        // Closing the sheet leaves only the marked button and the chip.
+        androidx.test.espresso.Espresso.pressBack()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Filter, Videos · Only on this phone").assertExists()
+        compose.onNodeWithContentDescription("Clear filter").performClick()
+        assertEquals(NoFilter, chosen.last())
+        compose.onNodeWithContentDescription("Filter").assertExists()
+    }
+
+    @Test fun nothing_matching_a_filter_offers_to_clear_it() {
+        val chosen = mutableListOf<OutlineFilter>()
+        render(emptyList(), ThemeMode.Light, initialLocation = GalleryLocation(), backup = BackupState(access = true),
+            initialFilter = OutlineFilter(KindFilter.PANORAMAS, StorageFilter.ANY, true), onFilter = { chosen += it })
+        compose.onNodeWithText("Nothing matches these filters").assertExists()
+        compose.onNodeWithText("Clear filters").performClick()
+        assertEquals(NoFilter, chosen.single())
+    }
+
+    @Test fun albums_filter_by_kind_but_not_by_storage() {
+        render(fixtureItems(), ThemeMode.Light, initialLocation = GalleryLocation(GallerySection.Drive, listOf(
+            FolderAlbum("gallery", "coast", "year", "Coast", 12uL, 0uL))))
+        compose.onNodeWithContentDescription("Filter").performClick()
+        compose.onNodeWithText("Screenshots").assertExists()
+        compose.onNodeWithText("Stored").assertDoesNotExist()
+    }
+
+    @Test fun the_scrubber_maps_positions_to_rows_and_thins_the_years() {
+        val tops = ScrubIndex.tops(intArrayOf(40, 100, 100, 40, 100), gap = 2)
+        assertEquals(listOf(0, 42, 144, 246, 288, 390), tops.toList())
+        assertEquals(0, ScrubIndex.rowAt(tops, -5))
+        assertEquals(0, ScrubIndex.rowAt(tops, 41))
+        assertEquals(1, ScrubIndex.rowAt(tops, 42))
+        assertEquals(4, ScrubIndex.rowAt(tops, 10_000))
+        val ticks = listOf(ScrubTick(0, "2026"), ScrubTick(1, "2025"), ScrubTick(3, "2024"))
+        // Rows 0 and 1 land 4 px apart on a 100 px track: the newer year stays.
+        val kept = ScrubIndex.thin(ticks, tops, range = 1000, track = 100f, space = 10f)
+        assertEquals(listOf("2026", "2024"), kept.map { it.first.label })
+    }
+
+    @Test fun the_scrubber_shows_while_scrolling_and_names_the_date_while_dragged() {
+        val items = (0 until 600).map { index ->
+            GalleryItem("scrub-$index", "Photo $index.jpg", "image/jpeg", false, 1uL, 1_789_000_000L - index * 2L * 86_400, "", 1.0)
+        }
+        render(items, ThemeMode.Light)
+        compose.onNodeWithContentDescription("Scroll to date", substring = true).assertDoesNotExist()
+        compose.onNode(hasScrollAction()).performTouchInput { swipeUp(startY = bottom - 10f, endY = top + 10f, durationMillis = 200) }
+        val thumb = compose.onNodeWithContentDescription("Scroll to date", substring = true)
+        val before = thumb.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        thumb.performTouchInput { down(center); moveBy(Offset(0f, 400f)); moveBy(Offset(0f, 400f)) }
+        compose.waitForIdle()
+        val during = thumb.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        assertNotEquals(before, during)
+        // The bubble names the date the grid jumped to, in its headings' format.
+        val date = during.removePrefix("Scroll to date, ")
+        assertTrue(date, Regex("""\w{3} \d{1,2}, \d{4}""").matches(date))
+        compose.onAllNodesWithText(date).onFirst().assertExists()
+        compose.onRoot().captureRoboImage("build/screenshots/scrubber-drag.png")
+        thumb.performTouchInput { up() }
     }
 
     @Test fun account_and_appearance_share_one_menu_in_dark_mode() {
@@ -886,7 +959,7 @@ class GalleryUiTest {
         photoAlbums: List<FolderAlbum> = emptyList(), albumActions: AlbumActions = AlbumActions(),
         driveRoots: List<FolderAlbum> = emptyList(), privacy: PrivacyLock = PrivacyLock(), load: GalleryLoad = GalleryLoad.Ready,
         optionsAlbum: String = "coast", onCoverChosen: (GalleryLocation, GalleryItem) -> Unit = { _, _ -> },
-        places: PlacesActions = PlacesActions()) {
+        places: PlacesActions = PlacesActions(), initialFilter: OutlineFilter = NoFilter, onFilter: (OutlineFilter) -> Unit = {}) {
         val thumbnailDirectory = if (System.getProperty("pg.screenshot.photos") == null) "build/test-thumbnails-smart" else "build/screenshot-photo-thumbnails"
         val directory = File(thumbnailDirectory).apply { mkdirs() }
         val thumbnailLoader = ThumbnailLoader(directory, phone = { ThumbnailLoader.decodeImage(File(it.localPath), 384) })
@@ -910,6 +983,7 @@ class GalleryUiTest {
             val outline = remember(visible) { GalleryOutline.of(visible) }
             var theme by remember { mutableStateOf(mode) }
             var zoom by remember { mutableFloatStateOf(ZOOM_DEFAULT) }
+            var filter by remember { mutableStateOf(initialFilter) }
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 GalleryTheme(theme) {
                     GalleryApp(state ?: LibraryState(ready = true, bytes = 12_000_000), outline,
@@ -917,7 +991,8 @@ class GalleryUiTest {
                         { zoom = it; onZoom(it) }, {}, {}, location, albums, { location = it },
                         options = if (location.album?.id == optionsAlbum) options else null, onCover = onCoverChosen,
                         account = account, backup = backup, backupActions = actions, media = media, pick = pick, onPick = onPick,
-                        albumActions = albumActions, privacy = privacy, load = load, placesActions = places)
+                        albumActions = albumActions, privacy = privacy, load = load, placesActions = places,
+                        filter = filter, onFilter = { filter = it; onFilter(it) })
                 }
             }
         }

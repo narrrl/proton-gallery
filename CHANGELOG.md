@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+## 0.10.0
+
+### Install
+
+- Android 12 or later. Download the signed `proton-gallery-v0.10.0.apk` for
+  arm64 or x86_64. It updates the regular Proton Gallery app in place.
+- Windows 10 and 11 (x86_64). Download `proton-gallery-0.10.0-x64.msi`, or the
+  portable `proton-gallery-0.10.0-x86_64-windows.zip`.
+- Ubuntu 24.04 and Debian 13. Download the x86_64 `.deb`.
+- Fedora. Download the signed x86_64 `.rpm` and the accompanying public key.
+- Arch Linux. Check out this tag and run `cd packaging && makepkg -fi`.
+- **Axion Gallery**, only if your library is on a self-hosted Axion server:
+  `proton-gallery-axion-v0.10.0.apk` installs next to the regular app, and
+  `axion-gallery-0.10.0-x86_64-linux.tar.gz` holds the Linux desktop binary.
+  Axion is not affiliated with Proton AG.
+
+### Added
+
+- Android: filter the Photos timeline and albums by photos, videos,
+  screenshots or panoramas, and by favorites. On the timeline, also by media
+  only on this phone or in Proton. One filter button in the top bar opens the
+  choices; an active filter shows as a dot and as a chip above the grid that
+  clears it. Filters reset when the app starts.
+  Needs proton-gallery-app-rs 0.3.3.
+- Android: a slim scrubber at the right edge while the grid scrolls. Dragging
+  it names the date under the finger, as the headings at the current zoom name
+  it, and shows the years along the track.
+
 ## 0.9.0
 
 ### Install

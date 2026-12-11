@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.narl.protongallery.bridge.AlbumOptions
 import io.narl.protongallery.bridge.AlbumTag
+import io.narl.protongallery.bridge.OutlineFilter
 import io.narl.protongallery.bridge.DriveFolder
 import io.narl.protongallery.bridge.FolderAlbum
 import io.narl.protongallery.bridge.GalleryItem
@@ -139,6 +140,7 @@ fun GalleryApp(
     onVerification: (String) -> Unit = {}, onSignOut: () -> Unit = {},
     options: AlbumOptions? = null, onSaveOptions: (AlbumOptions) -> Unit = {}, onCover: (GalleryLocation, GalleryItem) -> Unit = { _, _ -> },
     tags: List<AlbumTag> = emptyList(), tagFilter: String? = null, onTag: (String?) -> Unit = {},
+    filter: OutlineFilter = NoFilter, onFilter: (OutlineFilter) -> Unit = {},
     chooser: ChooserState = ChooserState(), chooserActions: ChooserActions = ChooserActions(),
     onRemoveGallery: (FolderAlbum) -> Unit = {},
     onTestConnection: () -> Unit = {},
@@ -180,6 +182,7 @@ fun GalleryApp(
     // A photo's place, for Places to open at.
     var mapFocus by remember { mutableStateOf<io.narl.protongallery.bridge.PhotoLocation?>(null) }
     var naming by rememberSaveable { mutableStateOf(false) }
+    var filtering by rememberSaveable { mutableStateOf(false) }
     // Hidden albums are shown only after the phone's lock confirms the user,
     // and lock again whenever the app leaves the screen. Never saved.
     var hiddenUnlocked by remember { mutableStateOf(false) }
@@ -235,6 +238,7 @@ fun GalleryApp(
     val activity = currentActivity(state, account, backup, location.section)
     val liveActivity = { currentActivity(state, account, backup, location.section, syncProgress()) }
     val count = outline?.count?.toLong() ?: 0L
+    val filterable = location.filterable() && state.ready && pick == null
     LaunchedEffect(account.generation, account.visibilityRevision) {
         selected = null
         selection = emptyMap()
@@ -258,6 +262,11 @@ fun GalleryApp(
     val barPinned = selection.isNotEmpty() || pick != null || pickingCover
     val currentPinned by rememberUpdatedState(barPinned)
     LaunchedEffect(location, barPinned) { if (barPinned || barOffset != 0f) barOffset = 0f }
+    // A new filter shows its media from the top.
+    var shownFilter by remember { mutableStateOf(filter) }
+    LaunchedEffect(filter) {
+        if (filter != shownFilter) { shownFilter = filter; grid.scrollToItem(0); barOffset = 0f }
+    }
     val hideOnScroll = remember {
         object : NestedScrollConnection {
             // What the page actually scrolled moves the bar, so a page too
@@ -279,12 +288,15 @@ fun GalleryApp(
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
     Box(Modifier.fillMaxSize().nestedScroll(hideOnScroll)) {
         val album = location.album
-        val gridHeader: (@Composable () -> Unit)? = when {
+        val viewHeader: (@Composable () -> Unit)? = when {
             album != null -> { { AlbumHeader(album, count, albums.size) } }
             photosRoot && (!backup.access || backup.partial) ->
                 { { PhotosHeader(backup, backupActions.allowAccess) } }
             else -> null
         }
+        val gridHeader: (@Composable () -> Unit)? = if (!filter.active) viewHeader else { {
+            Column { viewHeader?.invoke(); ActiveFilterRow(filter) { onFilter(NoFilter) } }
+        } }
         val content: @Composable () -> Unit = {
             when {
                 !state.ready -> EmptyLibrary(onRetry, !state.error, if (state.error) "Your library is unavailable" else "Opening your library",
@@ -310,6 +322,8 @@ fun GalleryApp(
                     }
                 }
                 load == GalleryLoad.Failed -> EmptyLibrary(onRetryView, false, "Couldn’t open ${location.title}", "", "Try again", top)
+                filter.active && load == GalleryLoad.Ready && count == 0L -> EmptyLibrary({ onFilter(NoFilter) }, false,
+                    "Nothing matches these filters", filter.summary(), "Clear filters", top)
                 load == GalleryLoad.Loading || (count == 0L && albums.isEmpty() && refreshing) ->
                     EmptyLibrary({}, true, "Loading ${location.title}…", "", "", top)
                 device && count == 0L && !state.importing -> EmptyLibrary(onImport, false, "A place for every moment",
@@ -384,6 +398,7 @@ fun GalleryApp(
                         Text(location.title, Modifier.weight(1f).padding(start = 4.dp), style = MaterialTheme.typography.titleLarge,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (device && state.ready && !state.importing) IconButton(onClick = onImport) { Icon(Icons.Outlined.AddPhotoAlternate, "Add photos") }
+                        if (location.album != null && filterable) FilterButton(filter) { filtering = true }
                         if (location.album != null && options != null) IconButton(onClick = { editing = true }) { Icon(Icons.Outlined.Edit, "Edit album") }
                         if (drive && location.album != null && account.visibilityReady) {
                             IconButton(onClick = onDriveLink) { Icon(Icons.Outlined.Share, "Public link") }
@@ -395,6 +410,7 @@ fun GalleryApp(
                             Modifier.weight(1f).padding(horizontal = 8.dp), style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (driveRoot && account.connected) IconButton(onClick = chooserActions.open) { Icon(Icons.Outlined.Add, "Add gallery") }
+                        if (filterable) FilterButton(filter) { filtering = true }
                         AccountButton(account, liveActivity()) { menu = true }
                     }
                 }
@@ -406,6 +422,7 @@ fun GalleryApp(
     }
     }
 
+    if (filtering && filterable) FilterSheet(filter, location.filtersStorage(), onFilter) { filtering = false }
     if (menu) AppMenu(state, account, liveActivity, syncProgress, theme, onTheme, onDismiss = { menu = false },
         onAccount = { menu = false; onAccount() }, onRefresh = { menu = false; onRefresh() },
         backup = backup, onBackup = { menu = false; backupSheet = true })
@@ -542,6 +559,16 @@ private fun SectionSwitch(current: GallerySection, onSelect: (GallerySection) ->
 }
 
 /** The account initial, ringed while the app works; the ring fills when the share done is known. */
+/** Opens the filter sheet; a dot marks an active filter. */
+@Composable
+private fun FilterButton(filter: OutlineFilter, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        BadgedBox(badge = { if (filter.active) Badge() }) {
+            Icon(Icons.Outlined.Tune, if (filter.active) "Filter, ${filter.summary()}" else "Filter")
+        }
+    }
+}
+
 @Composable
 private fun AccountButton(account: AccountState, activity: Activity?, onClick: () -> Unit) {
     Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = "Open account and settings", onClick = onClick)

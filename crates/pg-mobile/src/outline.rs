@@ -33,6 +33,56 @@ impl ViewOutline {
     }
 }
 
+/// Which media of a view the grid shows. The default shows everything.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, uniffi::Record)]
+pub struct OutlineFilter {
+    pub kind: KindFilter,
+    /// Only the Photos timeline mixes phone and Proton media; other views
+    /// ignore it.
+    pub storage: StorageFilter,
+    pub favorites: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, uniffi::Enum)]
+pub enum KindFilter {
+    #[default]
+    Any,
+    Photos,
+    Videos,
+    Screenshots,
+    Panoramas,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, uniffi::Enum)]
+pub enum StorageFilter {
+    #[default]
+    Any,
+    /// Phone media Proton holds no copy of yet.
+    PhoneOnly,
+    InProton,
+}
+
+impl From<OutlineFilter> for proton_gallery_app_rs::OutlineFilter {
+    fn from(filter: OutlineFilter) -> Self {
+        use proton_gallery_app_rs::{KindFilter as K, StorageFilter as S};
+        Self {
+            kind: match filter.kind {
+                KindFilter::Any => K::Any,
+                KindFilter::Photos => K::Photos,
+                KindFilter::Videos => K::Videos,
+                KindFilter::Screenshots => K::Screenshots,
+                KindFilter::Panoramas => K::Panoramas,
+            },
+            storage: match filter.storage {
+                StorageFilter::Any => S::Any,
+                StorageFilter::PhoneOnly => S::PhoneOnly,
+                StorageFilter::InProton => S::InProton,
+            },
+            favorites: filter.favorites,
+        }
+    }
+}
+
 /// How many favorites changed, and how many could not.
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct FavoriteOutcome {
@@ -42,19 +92,27 @@ pub struct FavoriteOutcome {
 
 #[uniffi::export]
 impl GalleryEngine {
-    /// The outline of `view`.
-    pub fn outline_at(&self, view: LibraryView) -> Result<Arc<ViewOutline>, GalleryError> {
-        let outline = self.runtime.block_on(self.app.outline(view.into()))?;
-        Ok(Arc::new(ViewOutline(outline)))
-    }
-
-    pub fn unlocked_album_outline(
+    /// The outline of `view`, only the media `filter` keeps.
+    pub fn outline_at(
         &self,
         view: LibraryView,
+        filter: OutlineFilter,
     ) -> Result<Arc<ViewOutline>, GalleryError> {
         let outline =
             self.runtime
-                .block_on(self.app.outline_with_visibility(view.into(), false, true))?;
+                .block_on(self.app.outline_matching(view.into(), filter.into(), false))?;
+        Ok(Arc::new(ViewOutline(outline)))
+    }
+
+    /// The outline of a hidden album the phone's lock opened.
+    pub fn unlocked_album_outline(
+        &self,
+        view: LibraryView,
+        filter: OutlineFilter,
+    ) -> Result<Arc<ViewOutline>, GalleryError> {
+        let outline =
+            self.runtime
+                .block_on(self.app.outline_matching(view.into(), filter.into(), true))?;
         Ok(Arc::new(ViewOutline(outline)))
     }
 

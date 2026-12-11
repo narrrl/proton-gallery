@@ -59,7 +59,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.Msi)
             packageName = "proton-gallery"
-            packageVersion = "0.9.0"
+            packageVersion = "0.10.0"
             description = "Your photos in Proton Drive"
             vendor = "Proton Gallery contributors"
             linux { iconFile.set(workspace.resolve("images/icon-512.png")) }

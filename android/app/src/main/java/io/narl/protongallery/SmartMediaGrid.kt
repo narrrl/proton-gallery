@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.narl.protongallery.bridge.AlbumGrouping
@@ -265,6 +266,13 @@ fun SmartMediaGrid(
             catch (_: Exception) { failed = true }
         }
         val currentLayout by rememberUpdatedState(layout)
+        // Row positions for the scrubber; headings are text plus their padding.
+        val measurer = rememberTextMeasurer()
+        val headingStyle = MaterialTheme.typography.titleSmall
+        val headingText = remember(measurer, headingStyle) { measurer.measure("2024", headingStyle).size.height }
+        val scrubIndex = remember(layout, headingText, gapPx, density) {
+            layout?.let { shown -> scrubIndex(shown, grouping, gapPx, headingText, with(density) { 8.dp.roundToPx() }, with(density) { 20.dp.roundToPx() }) }
+        }
         // Load the records of the rows on screen, then read ahead: the records
         // and thumbnails of the next rows in the direction of travel, once
         // scrolling slows down.
@@ -380,7 +388,39 @@ fun SmartMediaGrid(
                 Box(Modifier.fillMaxWidth().padding(vertical = 20.dp), contentAlignment = Alignment.Center) { ActivityBar(Activity("Loading"), Modifier.width(96.dp)) }
             }
         }
+        if (scrubIndex != null) GridScrubber(scrubIndex, scroll, leading, constraints.maxHeight, contentPadding,
+            enabled = !pinching, modifier = Modifier.align(Alignment.TopEnd))
     }
+}
+
+/** Where each row of `layout` starts, its date labels at `grouping`, and
+ * the rows where each year starts. Headings are `text` high plus padding:
+ * `small` above the first and below each, `pad` above the others. */
+private fun scrubIndex(layout: GridLayout, grouping: AlbumGrouping, gap: Int, text: Int, small: Int, pad: Int): ScrubIndex {
+    val rows = layout.rows
+    val heights = IntArray(rows.size) { index ->
+        when (val row = rows[index]) {
+            is GalleryRow.Media -> row.height
+            is GalleryRow.Heading -> text + small + if (index == 0) small else pad
+        }
+    }
+    val outline = layout.outline
+    val firstItem = { row: Int ->
+        (row until minOf(rows.size, row + 2)).firstNotNullOfOrNull { (rows[it] as? GalleryRow.Media)?.start }
+    }
+    val zone = ZoneId.systemDefault()
+    // The years start where a year heading would; at this size there may be no heading there.
+    val ticks = ArrayList<ScrubTick>()
+    var year = Int.MIN_VALUE
+    for (index in rows.indices) {
+        val row = rows[index] as? GalleryRow.Media ?: continue
+        val start = Instant.ofEpochSecond(outline.times[row.start]).atZone(zone).year
+        // A row can span a new year at small sizes: mark the year of its last item too.
+        val end = Instant.ofEpochSecond(outline.times[row.end - 1]).atZone(zone).year
+        if (start != year) { ticks += ScrubTick(if (index > 0 && rows[index - 1] is GalleryRow.Heading) index - 1 else index, start.toString()); year = start }
+        if (end != year) { ticks += ScrubTick(index, end.toString()); year = end }
+    }
+    return ScrubIndex(ScrubIndex.tops(heights, gap), ticks) { row -> firstItem(row)?.let { groupLabel(outline.times[it], grouping) ?: Instant.ofEpochSecond(outline.times[it]).atZone(zone).year.toString() } }
 }
 
 /** Rows read ahead of the scroll: about two screens at the default size. */
