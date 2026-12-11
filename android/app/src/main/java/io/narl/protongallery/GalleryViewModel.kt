@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import io.narl.protongallery.bridge.LibraryView
+import io.narl.protongallery.bridge.OutlineFilter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -549,6 +550,17 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
     private val mutableOrder = MutableStateFlow(0)
     val order = mutableOrder.asStateFlow()
 
+    // What the grid shows of the open view. Kept for this session and this
+    // place only: opening another place shows everything again.
+    private val mutableFilter = MutableStateFlow(NoFilter)
+    val filter = mutableFilter.asStateFlow()
+
+    fun setFilter(filter: OutlineFilter) {
+        val place = location.value
+        if (!place.filterable()) return
+        mutableFilter.value = if (place.filtersStorage()) filter else filter.copy(storage = io.narl.protongallery.bridge.StorageFilter.ANY)
+    }
+
     fun filterTag(tag: String?) {
         mutableTagFilter.value = tag
         val repo = repository.value ?: return
@@ -634,9 +646,11 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
     private fun followOutline() = viewModelScope.launch(guard) {
         var photos: GalleryPage<GalleryOutline?>? = null
         var photosRevision: Int? = null
-        var shownOrder = 0
-        combine(repository, location, account, order, state) { repo, place, account, order, state ->
-            Triple(repo, GalleryPage(place, account.generation, order), state.revision)
+        var shownOrder = 0 to NoFilter
+        // A new order or filter is a new outline from the top.
+        val shape = combine(order, filter) { order, filter -> order to filter }
+        combine(repository, location, account, shape, state) { repo, place, account, shape, state ->
+            Triple(repo, GalleryPage(place, account.generation, shape), state.revision)
         }.distinctUntilChanged().collectLatest { (repo, page, revision) ->
             val (place, generation, order) = page
             val view = place.nativeView()
@@ -647,7 +661,7 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
             shownOrder = order
             mutableOutline.value = current?.let { GalleryPage(place, generation, it) }
             if (repo == null || view == null) return@collectLatest
-            val next = try { repo.outline(view, viewModelScope, place.private) }
+            val next = try { repo.outline(view, viewModelScope, place.private, order.second) }
                 catch (cancel: CancellationException) { throw cancel }
                 catch (_: Exception) {
                     if (current == null) mutableOutline.value = GalleryPage(place, generation, null)
@@ -768,6 +782,7 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
         navigationJob?.cancel()
         val generation = account.value.generation
         val samePlace = location.value == place
+        if (!samePlace) mutableFilter.value = NoFilter
         mutableLocation.value = place
         if (!samePlace) mutableAlbums.value = emptyList()
         mutableOptions.value = null

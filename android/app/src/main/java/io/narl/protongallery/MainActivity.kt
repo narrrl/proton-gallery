@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
             val options by model.options.collectAsStateWithLifecycle()
             val tags by model.tags.collectAsStateWithLifecycle()
             val tagFilter by model.tagFilter.collectAsStateWithLifecycle()
+            val filter by model.filter.collectAsStateWithLifecycle()
             val chooser by model.chooser.collectAsStateWithLifecycle()
             val outlinePage by model.outline.collectAsStateWithLifecycle()
             val detailsPage by model.details.collectAsStateWithLifecycle()
@@ -204,6 +205,7 @@ class MainActivity : ComponentActivity() {
                     onVerification = model::verification, onSignOut = model::signOut, onRepairPhotos = model::repairPhotos,
                     options = options, onSaveOptions = { model.saveOptions(it) }, onCover = model::setCover,
                     tags = tags, tagFilter = tagFilter, onTag = model::filterTag,
+                    filter = filter, onFilter = model::setFilter,
                     chooser = chooser, chooserActions = chooserActions,
                     onRemoveGallery = model::removeGallery, onTestConnection = model::testConnection,
                     crashReport = crashReport, onDismissCrash = { crashReport = null },

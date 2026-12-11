@@ -490,7 +490,9 @@ mod tests {
             std::fs::read(&page.items[0].local_path).unwrap(),
             b"local image fixture"
         );
-        let outline = reopened.outline_at(LibraryView::Device).unwrap();
+        let outline = reopened
+            .outline_at(LibraryView::Device, Default::default())
+            .unwrap();
         assert_eq!(outline.ids(), vec![page.items[0].id.clone()]);
         assert_eq!(outline.ratios(), vec![0.0]);
         let items = reopened.outline_items(outline.clone(), 0, 90).unwrap();

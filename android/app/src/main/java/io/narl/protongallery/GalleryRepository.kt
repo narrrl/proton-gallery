@@ -9,6 +9,7 @@ import io.narl.protongallery.bridge.FolderAlbum
 import io.narl.protongallery.bridge.GalleryItem
 import io.narl.protongallery.bridge.VideoStream
 import io.narl.protongallery.bridge.LibraryView
+import io.narl.protongallery.bridge.OutlineFilter
 import io.narl.protongallery.bridge.AlbumOptions
 import io.narl.protongallery.bridge.MediaReader
 import io.narl.protongallery.bridge.PhoneHash
@@ -107,8 +108,8 @@ class GalleryRepository private constructor(private val context: Context) {
     }
 
     /** The whole of `view` for the grid; records load through it page by page. */
-    suspend fun outline(view: LibraryView, scope: CoroutineScope, unlocked: Boolean): GalleryOutline = withContext(Native) {
-        val native = if (unlocked) engine.unlockedAlbumOutline(view) else engine.outlineAt(view)
+    suspend fun outline(view: LibraryView, scope: CoroutineScope, unlocked: Boolean, filter: OutlineFilter = NoFilter): GalleryOutline = withContext(Native) {
+        val native = if (unlocked) engine.unlockedAlbumOutline(view, filter) else engine.outlineAt(view, filter)
         GalleryOutline(native.ids(), native.times().toLongArray(), native.ratios().toFloatArray(), scope) { start, count ->
             withContext(Native) { engine.outlineItems(native, start.toUInt(), count.toUInt()) }
         }
