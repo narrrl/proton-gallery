@@ -76,6 +76,7 @@ class GalleryUiTest {
     @Test fun a_filter_is_one_button_with_a_dot_and_a_chip_that_clears_it() {
         val chosen = mutableListOf<OutlineFilter>()
         render(fixtureItems(), ThemeMode.Light, initialLocation = GalleryLocation(), photosTab = true, onFilter = { chosen += it })
+        compose.waitUntil(UI_TIMEOUT_MS) { compose.onAllNodesWithContentDescription("Photo: Coast 0.jpg").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Filter").performClick()
         compose.onNodeWithText("Stored").assertExists()
         compose.onNodeWithText("Videos").performClick()
@@ -104,6 +105,7 @@ class GalleryUiTest {
     @Test fun albums_filter_by_kind_but_not_by_storage() {
         render(fixtureItems(), ThemeMode.Light, initialLocation = GalleryLocation(GallerySection.Drive, listOf(
             FolderAlbum("gallery", "coast", "year", "Coast", 12uL, 0uL))))
+        compose.waitUntil(UI_TIMEOUT_MS) { compose.onAllNodesWithContentDescription("Photo: Coast 0.jpg").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Filter").performClick()
         compose.onNodeWithText("Screenshots").assertExists()
         compose.onNodeWithText("Stored").assertDoesNotExist()
@@ -127,8 +129,12 @@ class GalleryUiTest {
             GalleryItem("scrub-$index", "Photo $index.jpg", "image/jpeg", false, 1uL, 1_789_000_000L - index * 2L * 86_400, "", 1.0)
         }
         render(items, ThemeMode.Light)
+        compose.waitUntil(UI_TIMEOUT_MS) { compose.onAllNodesWithContentDescription("Photo: Photo 0.jpg").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Scroll to date", substring = true).assertDoesNotExist()
         compose.onNode(hasScrollAction()).performTouchInput { swipeUp(startY = bottom - 10f, endY = top + 10f, durationMillis = 200) }
+        compose.waitUntil(UI_TIMEOUT_MS) {
+            compose.onAllNodesWithContentDescription("Scroll to date", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
         val thumb = compose.onNodeWithContentDescription("Scroll to date", substring = true)
         val before = thumb.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
         thumb.performTouchInput { down(center); moveBy(Offset(0f, 400f)); moveBy(Offset(0f, 400f)) }
