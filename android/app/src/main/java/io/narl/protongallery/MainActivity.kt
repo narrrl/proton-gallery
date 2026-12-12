@@ -174,6 +174,9 @@ class MainActivity : ComponentActivity() {
                     basemap = { withContext(Dispatchers.IO) { openBundledBasemap(applicationContext) } },
                     cached = model::cachedPlaces, remember = model::rememberPlaces, location = model::photoLocation)
             }
+            val trashActions = remember {
+                TrashActions(model::listTrash, model::restoreTrash, model::deleteTrash, model::trashRestored)
+            }
             val albumActions = remember(albumChoices) {
                 AlbumActions(albumChoices, model::loadAlbumChoices, model::addToAlbum, model::createAlbum,
                     model::removeFromAlbum, model::deleteAlbum, model::hide)
@@ -202,7 +205,7 @@ class MainActivity : ComponentActivity() {
                     account = account, onAccount = model::showAccount, onRefresh = model::refresh,
                     onCloseAccount = model::closeAccount, onSignIn = model::signIn,
                     onCode = model::secondFactor, onMailbox = model::mailboxPassword,
-                    onVerification = model::verification, onSignOut = model::signOut, onRepairPhotos = model::repairPhotos,
+                    onVerification = model::verification, onSignOut = model::signOut, onRepairPhotos = model::repairPhotos, trashActions = trashActions,
                     options = options, onSaveOptions = { model.saveOptions(it) }, onCover = model::setCover,
                     tags = tags, tagFilter = tagFilter, onTag = model::filterTag,
                     filter = filter, onFilter = model::setFilter,

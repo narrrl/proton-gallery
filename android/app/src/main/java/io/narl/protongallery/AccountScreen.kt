@@ -48,6 +48,7 @@ fun AccountScreen(state: AccountState, onClose: () -> Unit, onSignIn: (server: S
     onCode: (String) -> Unit, onMailbox: (String) -> Unit, onVerification: (String) -> Unit,
     onSignOut: () -> Unit, onRefresh: () -> Unit, onTestConnection: () -> Unit = {},
     onRepairPhotos: () -> Unit = {},
+    onTrash: () -> Unit = {},
 ) {
     var username by remember { mutableStateOf(state.status.username) }
     // Empty is Proton; only the Axion build offers another server (Flavor.ServerField).
@@ -148,6 +149,7 @@ fun AccountScreen(state: AccountState, onClose: () -> Unit, onSignIn: (server: S
                                 Text("Last Photos sync $formatted", style = MaterialTheme.typography.bodySmall)
                             }
                             TextButton(onClick = onRepairPhotos, enabled = !state.syncing && !state.busy) { Text("Repair library") }
+                            TextButton(onClick = onTrash, enabled = !state.busy) { Text("Proton trash") }
                             TextButton(onClick = onSignOut, enabled = !state.busy,
                                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                                 Text("Sign out", color = MaterialTheme.colorScheme.error)

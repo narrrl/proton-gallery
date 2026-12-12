@@ -271,6 +271,13 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
     fun syncPhotos() = syncPhotos(repair = false)
     fun repairPhotos() = syncPhotos(repair = true)
 
+    private fun trashRepository() = repository.value ?: throw IllegalStateException("Sign in first")
+    suspend fun listTrash() = trashRepository().listTrash()
+    suspend fun restoreTrash(keys: List<String>) = trashRepository().restoreTrash(keys)
+    suspend fun deleteTrash(keys: List<String>) = trashRepository().deleteTrash(keys)
+    /** Restored photos come back with a Photos sync. */
+    fun trashRestored() = syncPhotos(repair = false)
+
     private fun syncPhotos(repair: Boolean) {
         if (!account.value.connected || account.value.sessionExpired || photosJob?.isActive == true) return
         val app = getApplication<Application>()

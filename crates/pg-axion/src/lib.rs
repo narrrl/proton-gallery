@@ -238,6 +238,20 @@ impl AlbumPrivacy for HiddenAlbums {
             })
     }
 
+    async fn hidden_trash(&self, volume: &str) -> Result<Vec<NodeUid>, &'static str> {
+        let Some(axion) = self.axion().await? else {
+            return Ok(vec![]);
+        };
+        let links = axion.hidden_trash(volume).await.map_err(|error| {
+            tracing::warn!("Axion hidden trash: {error}");
+            "Couldn’t list the server’s hidden trash."
+        })?;
+        Ok(links
+            .into_iter()
+            .map(|link| NodeUid::new(volume.into(), link.as_str().into()))
+            .collect())
+    }
+
     async fn hide(&self, album: &NodeUid) -> Result<usize, &'static str> {
         let Some(axion) = self.axion().await? else {
             return Err("This Axion server can’t hide albums. Update it to hide them there too.");
