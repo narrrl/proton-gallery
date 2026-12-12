@@ -271,6 +271,13 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
     fun syncPhotos() = syncPhotos(repair = false)
     fun repairPhotos() = syncPhotos(repair = true)
 
+    private fun trashRepository() = repository.value ?: throw IllegalStateException("Sign in first")
+    suspend fun listTrash() = trashRepository().listTrash()
+    suspend fun restoreTrash(keys: List<String>) = trashRepository().restoreTrash(keys)
+    suspend fun deleteTrash(keys: List<String>) = trashRepository().deleteTrash(keys)
+    /** Restored photos come back with a Photos sync. */
+    fun trashRestored() = syncPhotos(repair = false)
+
     private fun syncPhotos(repair: Boolean) {
         if (!account.value.connected || account.value.sessionExpired || photosJob?.isActive == true) return
         val app = getApplication<Application>()
@@ -305,6 +312,10 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
             throw error
         }
         if (account.value.generation != generation) return
+        // An album the server would not hide, or photos it left visible.
+        repo.takeServerHidingNotices().takeIf { it.isNotEmpty() }?.joinToString(" ")?.let { notice ->
+            mutableState.update { it.copy(message = notice, error = false) }
+        }
         if (changed == null) {
             mutableAccount.update { it.copy(visibilityStale = false) }
             return

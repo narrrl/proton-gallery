@@ -237,6 +237,34 @@ impl AlbumPrivacy for HiddenAlbums {
                 "Couldn’t hide or show the album on the Axion server."
             })
     }
+
+    async fn hidden_trash(&self, volume: &str) -> Result<Vec<NodeUid>, &'static str> {
+        let Some(axion) = self.axion().await? else {
+            return Ok(vec![]);
+        };
+        let links = axion.hidden_trash(volume).await.map_err(|error| {
+            tracing::warn!("Axion hidden trash: {error}");
+            "Couldn’t list the server’s hidden trash."
+        })?;
+        Ok(links
+            .into_iter()
+            .map(|link| NodeUid::new(volume.into(), link.as_str().into()))
+            .collect())
+    }
+
+    async fn hide(&self, album: &NodeUid) -> Result<usize, &'static str> {
+        let Some(axion) = self.axion().await? else {
+            return Err("This Axion server can’t hide albums. Update it to hide them there too.");
+        };
+        axion
+            .hide_album_skipping_blocked(album.volume_id.as_str(), album.link_id.as_str())
+            .await
+            .map(|skipped| skipped.len())
+            .map_err(|error| {
+                tracing::warn!("Axion album visibility: {error}");
+                "Couldn’t hide the album on the Axion server."
+            })
+    }
 }
 
 fn axion_server(server: &str) -> Result<Server, &'static str> {

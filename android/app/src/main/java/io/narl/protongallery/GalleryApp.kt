@@ -153,6 +153,7 @@ fun GalleryApp(
     privacy: PrivacyLock = PrivacyLock(),
     onDriveLink: () -> Unit = {},
     placesActions: PlacesActions = PlacesActions(),
+    trashActions: TrashActions = TrashActions(),
     // Read only where the counts show, so progress does not recompose the screen.
     syncProgress: () -> SyncProgress = { SyncProgress() },
 ) {
@@ -478,7 +479,10 @@ fun GalleryApp(
     )
     if (naming) NewAlbumDialog(onCreate = { albumActions.create(it, emptyList()); naming = false }, onDismiss = { naming = false })
     if (chooser.visible) DriveFolderChooser(chooser, chooserActions.openFolder, chooserActions.back, chooserActions.retry, chooserActions.add, chooserActions.close)
-    if (account.visible) AccountScreen(account, onCloseAccount, onSignIn, onCode, onMailbox, onVerification, onSignOut, onRefresh, onTestConnection, onRepairPhotos)
+    var trashOpen by rememberSaveable { mutableStateOf(false) }
+    if (account.visible) AccountScreen(account, onCloseAccount, onSignIn, onCode, onMailbox, onVerification, onSignOut, onRefresh, onTestConnection, onRepairPhotos,
+        onTrash = { trashOpen = true })
+    if (trashOpen && account.connected) TrashScreen(trashActions) { trashOpen = false }
     selected?.takeIf { !places || (account.connected && account.visibilityReady) }?.let { (items, initial) -> MediaViewer(items, initial, thumbnails, media, onClose = { selected = null },
         actions = ViewerActions(
             delete = { confirmDelete = listOf(it) },

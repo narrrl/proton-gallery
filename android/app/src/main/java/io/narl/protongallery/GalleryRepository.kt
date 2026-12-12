@@ -82,6 +82,10 @@ class GalleryRepository private constructor(private val context: Context) {
     suspend fun photosSyncStatus() = withContext(Native) { engine.photosSyncStatus() }
     suspend fun syncGallerySettings() = withContext(Native) { engine.syncGallerySettings() }
     suspend fun pollGallerySettings() = withContext(Native) { engine.pollGallerySettings() }
+    suspend fun takeServerHidingNotices(): List<String> = withContext(Native) { engine.takeServerHidingNotices() }
+    suspend fun listTrash() = withContext(Native) { engine.listTrash() }
+    suspend fun restoreTrash(keys: List<String>) = withContext(Native) { engine.restoreTrash(keys) }
+    suspend fun deleteTrash(keys: List<String>) = withContext(Native) { engine.deleteTrash(keys) }
     suspend fun publicDriveLink(album: FolderAlbum) = withContext(Native) {
         engine.publicDriveLink(album.gallery, album.id)
     }
