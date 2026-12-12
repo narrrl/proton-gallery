@@ -7,17 +7,23 @@
 - Android: **Proton trash** in the account screen lists photos and videos
   deleted from Gallery or Proton's apps; restore them or delete them for
   good. On Axion it also lists photos deleted from hidden albums, which
-  Proton's trash leaves out. Needs proton-drive-rs with
-  `ProtonPhotosClient::enumerate_trash`, axion-client with `hidden_trash`
-  and proton-gallery-app-rs with `server_hidden_trash`.
+  Proton's trash leaves out. Uses proton-drive-rs 0.15.2, axion-client
+  0.1.4 and proton-gallery-app-rs 0.3.4.
 
 ### Changed
 
 - Axion Gallery: hiding an album on the server no longer fails because of
   one shared photo. The album is hidden and that photo stays in the
   timeline. Gallery now says so, and says when the server refused to hide
-  an album, instead of only logging it. Needs axion-client 0.1.4 and
-  proton-gallery-app-rs with `take_server_hiding_notices`.
+  an album, instead of only logging it.
+
+### Fixed
+
+- Axion Gallery: the Hide texts no longer say other apps still show hidden
+  photos. An Axion server with hidden albums hides them in every app.
+- Hidden albums that a gallery recorded as removed before
+  proton-gallery-app-rs 0.3.2 come back on the next sync
+  (proton-gallery-app-rs 0.3.4).
 
 ## 0.10.0
 

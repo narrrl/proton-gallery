@@ -433,7 +433,8 @@ fun GalleryApp(
         if (location.protonAlbum) options.copy(title = options.title ?: location.album?.name) else options,
         location.album, tags, onSaveOptions,
         onChooseCover = { coverTarget = location }, onRemoveGallery = { location.album?.let(onRemoveGallery) }, onDismiss = { editing = false },
-        proton = location.protonAlbum, onDeleteAlbum = { location.album?.let(albumActions.delete) })
+        proton = location.protonAlbum, onDeleteAlbum = { location.album?.let(albumActions.delete) },
+        selfHosted = account.server != null)
     // Hiding always asks which hidden album. Existing hidden albums are
     // listed only after the phone's lock confirms the user; with none yet,
     // the sheet only offers to make one.
@@ -445,7 +446,8 @@ fun GalleryApp(
     }
     hiding?.let { items ->
         if (hiddenChoices != null && (hiddenUnlocked || hiddenChoices.isEmpty())) AlbumChooserSheet("Hide in",
-            "Hides these photos from Proton Gallery and its picker. Other Gallery devices apply this after syncing. The originals remain visible in Proton Photos.",
+            if (account.server != null) "Hides these photos from the timeline and every other album. An Axion server with hidden albums hides them in every app; others only in Gallery, and Gallery devices apply it after syncing."
+            else "Hides these photos from Proton Gallery and its picker. Other Gallery devices apply this after syncing. The originals remain visible in Proton Photos.",
             hiddenChoices, thumbnails, suggestion = if (hiddenChoices.isEmpty()) "Hidden" else "",
             onChoose = { album -> albumActions.hide(items, album, album.name); hiding = null; selection = emptyMap(); selected = null },
             onCreate = { name -> albumActions.hide(items, null, name); hiding = null; selection = emptyMap(); selected = null },

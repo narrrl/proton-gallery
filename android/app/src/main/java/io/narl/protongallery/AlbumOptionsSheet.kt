@@ -43,6 +43,8 @@ fun AlbumOptionsSheet(
     /** A Proton Photos album: its name is renamed in Proton, and it can be deleted. */
     proton: Boolean = false,
     onDeleteAlbum: () -> Unit = {},
+    /** The account is on a self-hosted (Axion) server, which may hide albums itself. */
+    selfHosted: Boolean = false,
 ) {
     var title by rememberSaveable { mutableStateOf(options.title ?: "") }
     var description by rememberSaveable { mutableStateOf(options.description ?: "") }
@@ -105,7 +107,8 @@ fun AlbumOptionsSheet(
                 HorizontalDivider(Modifier.padding(vertical = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 ToggleRow("Pin to top", "Show before other albums", pinned) { pinned = it }
                 ToggleRow("Hide this album",
-                    "It opens only after your fingerprint, face or screen lock. On this phone its photos also leave the timeline and the photo picker; other Proton apps still show them.",
+                    if (selfHosted) "It opens only after your fingerprint, face or screen lock. Its photos leave the timeline and the photo picker. An Axion server with hidden albums hides them in every app too."
+                    else "It opens only after your fingerprint, face or screen lock. On this phone its photos also leave the timeline and the photo picker; other Proton apps still show them.",
                     hidden) { hidden = it }
                 if (album.parent == null) TextButton(onClick = { confirmRemove = true }, modifier = Modifier.padding(top = 8.dp),
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
