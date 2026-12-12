@@ -162,6 +162,12 @@ impl GalleryEngine {
             .block_on(self.app.refresh_gallery_configuration(true))?)
     }
 
+    /// Sentences for the user about hiding albums on the account's server,
+    /// since the last call. Empty on Proton.
+    pub fn take_server_hiding_notices(&self) -> Vec<String> {
+        self.app.take_server_hiding_notices()
+    }
+
     pub fn poll_gallery_settings(&self) -> Result<Option<bool>, GalleryError> {
         Ok(self
             .runtime

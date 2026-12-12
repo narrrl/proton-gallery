@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed
+
+- Axion Gallery: hiding an album on the server no longer fails because of
+  one shared photo. The album is hidden and that photo stays in the
+  timeline. Gallery now says so, and says when the server refused to hide
+  an album, instead of only logging it. Needs axion-client 0.1.4 and
+  proton-gallery-app-rs with `take_server_hiding_notices`.
+
 ## 0.10.0
 
 ### Install

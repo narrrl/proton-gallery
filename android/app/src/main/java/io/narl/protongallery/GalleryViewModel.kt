@@ -305,6 +305,10 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
             throw error
         }
         if (account.value.generation != generation) return
+        // An album the server would not hide, or photos it left visible.
+        repo.takeServerHidingNotices().takeIf { it.isNotEmpty() }?.joinToString(" ")?.let { notice ->
+            mutableState.update { it.copy(message = notice, error = false) }
+        }
         if (changed == null) {
             mutableAccount.update { it.copy(visibilityStale = false) }
             return
