@@ -82,6 +82,14 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.systemProperty("roborazzi.test.record", "true")
+            // Print the whole stack trace of a failing test, so a failure
+            // seen only on CI can be traced from the log.
+            it.testLogging {
+                events("failed")
+                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                showCauses = true
+                showStackTraces = true
+            }
             // The flavour's own host library, which scripts/build-android.sh copies there.
             val flavour = if (it.name.contains("Axion")) "axion" else "proton"
             it.systemProperty("jna.library.path", layout.buildDirectory.dir("generated/$flavour/host").get().asFile.absolutePath)
