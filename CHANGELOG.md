@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- Axion Gallery: the Hide texts no longer say other apps still show hidden
+  photos. An Axion server with hidden albums hides them in every app.
+
 ## 0.10.0
 
 ### Install
