@@ -29,9 +29,10 @@ same signing certificate as earlier releases. GitHub Actions uses
 `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_PASSWORD`,
 and `RELEASE_KEY_ALIAS`. Keep the production key and its backup outside the
 checkout. The separate Android testing APK uses a different key and package ID.
-The [Axion build](../README.md#axion-build)'s APK,
-`proton-gallery-axion-vX.Y.Z.apk` (package `io.narl.protongallery.axion`), is
-signed with the release key too and published next to the regular one.
+The [Axion build](../README.md#axion-build) (package
+`io.narl.protongallery.axion`) is released from
+[narrrl/axion-gallery](https://github.com/narrrl/axion-gallery), which builds
+this repository's tag and signs its APK with the same release key.
 [Local signed builds](ANDROID.md#signed-builds)
 
 The release workflow imports `RPM_SIGNING_SUBKEY` into a temporary keyring,

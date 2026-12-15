@@ -9,7 +9,7 @@ cd "$(dirname "$(readlink -f "$0")")"
 
 packages=("$@")
 if [[ ${#packages[@]} -eq 0 ]]; then
-  packages=(proton-gallery proton-gallery-git proton-gallery-bin axion-gallery-bin)
+  packages=(proton-gallery proton-gallery-git proton-gallery-bin)
 fi
 
 workdir="$(mktemp -d)"
