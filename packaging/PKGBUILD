@@ -4,7 +4,7 @@
 # Build and install: cd packaging && makepkg -fi
 
 pkgname=proton-gallery
-pkgver=0.10.0
+pkgver=0.11.0
 pkgrel=1
 pkgdesc='Unofficial Proton Photos and Drive gallery with a native photo and video viewer'
 arch=('x86_64')
@@ -36,6 +36,10 @@ pkgver() {
 
 build() {
   cd "$_workspace"
+  # With libcrypto-awslc installed, aws-lc-sys links the system library, whose
+  # symbols lack the aws_lc_ prefix rustls calls, and the link fails. Build
+  # the bundled copy.
+  export AWS_LC_SYS_USE_SYSTEM=0
   export RUSTUP_TOOLCHAIN=stable
   export CARGO_TARGET_DIR="$_workspace/target"
   cargo build --release --locked -p pg-desktop --bin proton-gallery
