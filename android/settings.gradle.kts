@@ -3,7 +3,15 @@ pluginManagement {
         // Kotlin is published to Maven Central. Do not ask Google for its
         // plugin marker or implementation: a Google repository failure must
         // not prevent resolving an unrelated Kotlin plugin on fresh runners.
-        mavenCentral()
+        // The reverse holds too: Android and AndroidX live only on Google, and
+        // a rate-limited Central (HTTP 429) stops resolution instead of falling
+        // through to the next repository, so never ask Central for them.
+        mavenCentral {
+            content {
+                excludeGroupByRegex("com\\.android.*")
+                excludeGroupByRegex("androidx\\..*")
+            }
+        }
         google {
             content {
                 includeGroupByRegex("com\\.android.*")
@@ -17,7 +25,12 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        mavenCentral()
+        mavenCentral {
+            content {
+                excludeGroupByRegex("com\\.android.*")
+                excludeGroupByRegex("androidx\\..*")
+            }
+        }
         google {
             content {
                 includeGroupByRegex("com\\.android.*")
