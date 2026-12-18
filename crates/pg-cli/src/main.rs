@@ -338,6 +338,9 @@ async fn sign_in(
     username: &str,
     cancel: &CancellationToken,
 ) -> Result<(ProtonDriveClient, AccountId)> {
+    // Proton asks apps it did not make to say so where they ask for the
+    // account (the usage guidelines of github.com/ProtonDriveApps/sdk).
+    eprintln!("This is a third-party application not officially supported by Proton.");
     eprintln!(
         "This development CLI keeps the session in memory for this invocation. Passwords and tokens are never written to the catalog."
     );

@@ -104,6 +104,11 @@ fun AccountScreen(state: AccountState, onClose: () -> Unit, onSignIn: (server: S
                         state.status.verificationUrl?.let { CaptchaVerification(it, !state.busy, onVerification) }
                     } else if (!state.connected) {
                         if (stage == SignInStage.SIGNED_OUT) {
+                            // Proton asks apps it did not make to say so where they ask for
+                            // the account (the usage guidelines of github.com/ProtonDriveApps/sdk).
+                            Text("This is a third-party application not officially supported by Proton.",
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 16.dp))
                             OutlinedTextField(username, { username = it.take(512) }, label = { Text("Email or username") },
                                 modifier = Modifier.fillMaxWidth(), enabled = !state.busy, singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), shape = MaterialTheme.shapes.medium)

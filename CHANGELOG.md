@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Signing in says the app is not Proton's.** The sign-in screen on Android
+  and the desktop, and `pg-cli`, show "This is a third-party application not officially supported by Proton.", as Proton's usage guidelines for
+  apps it did not make ask, where the account is asked for.
+
 ## 0.11.0
 
 ### Install

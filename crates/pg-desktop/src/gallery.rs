@@ -3437,6 +3437,11 @@ impl Gallery {
         let mut card = column![
             text("Welcome back").font(design::MEDIUM).size(30),
             text(self.sign_in_subtitle()).size(14).style(design::muted),
+            // Proton asks apps it did not make to say so where they ask for the
+            // account (the usage guidelines of github.com/ProtonDriveApps/sdk).
+            text("This is a third-party application not officially supported by Proton.")
+                .size(13)
+                .style(design::muted),
             Space::new().height(8),
         ]
         .spacing(14)
