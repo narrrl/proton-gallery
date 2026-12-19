@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Accounts with post-quantum encryption turned on open again.** Turning it
+  on in Proton gives the account new address keys that the Proton SDK could
+  not read before 0.15.5, so the photo library failed to open with "missing
+  key". The SDK and Drive libraries are updated to 0.15.5.
+
 ### Changed
 
 - **Signing in says the app is not Proton's.** The sign-in screen on Android
