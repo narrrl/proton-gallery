@@ -7,10 +7,13 @@
 - **Accounts with post-quantum encryption turned on open again.** Turning it
   on in Proton gives the account new address keys that the Proton SDK could
   not read before 0.15.5, so the photo library failed to open with "missing
-  key". The SDK and Drive libraries are updated to 0.15.5.
+  key". The SDK and Drive libraries are updated to 0.15.6.
 
 ### Changed
 
+- **Photos and videos open sooner.** With the Proton SDK 0.15.6 a file opens
+  in one round trip when its revision is known, and reading a node unlocks
+  one half of its key instead of both.
 - **Signing in says the app is not Proton's.** The sign-in screen on Android
   and the desktop, and `pg-cli`, show "This is a third-party application not officially supported by Proton.", as Proton's usage guidelines for
   apps it did not make ask, where the account is asked for.
