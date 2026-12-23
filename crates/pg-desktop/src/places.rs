@@ -304,6 +304,8 @@ pub struct Places {
     pub work: Option<iced::task::Handle>,
     pub photos: Vec<LocatedPhoto>,
     pub next: usize,
+    /// How many of the scan's pending photos the batches have read.
+    pub checked: usize,
     pub failed: usize,
     pub error: Option<String>,
     /// Positions in `photos` shown in the side panel.
@@ -343,6 +345,7 @@ impl Default for Places {
             work: None,
             photos: Vec::new(),
             next: 0,
+            checked: 0,
             failed: 0,
             error: None,
             selected: Vec::new(),
@@ -456,18 +459,23 @@ impl Places {
             scan: Some(scan),
             next,
             failed,
-            photos,
+            mut photos,
         }) = self.rescan.take()
         else {
             return false;
         };
+        // Known photos come first and new ones after them, so order by
+        // timeline position before comparing with the map.
+        photos.sort_by_key(|photo| photo.index);
+        let mut shown: Vec<&LocatedPhoto> = self.photos.iter().collect();
+        shown.sort_by_key(|photo| photo.index);
         self.scanned_revision = Some(self.scan_revision);
         let same_outline = self
             .scan
             .as_ref()
             .is_some_and(|old| old.outline.ids == scan.outline.ids);
-        let same_photos = self.photos.len() == photos.len()
-            && self.photos.iter().zip(&photos).all(|(a, b)| {
+        let same_photos = shown.len() == photos.len()
+            && shown.iter().zip(&photos).all(|(a, b)| {
                 a.index == b.index && a.coordinates == b.coordinates && a.place == b.place
             });
         if same_outline && same_photos && self.failed == failed {
@@ -733,17 +741,18 @@ impl Places {
         let Some(scan) = &self.scan else {
             return Some(chip(text("Opening Places…").size(12).into()));
         };
-        let total = scan.outline.len();
-        if self.work.is_some() && self.next < total {
+        // Only the photos not read before count: the rest are on the map.
+        let total = scan.pending();
+        if self.work.is_some() && self.next < scan.outline.len() && total > 0 {
             let label = format!(
                 "Finding places · {} of {}",
-                grouped(self.next),
+                grouped(self.checked),
                 grouped(total)
             );
             return Some(chip(
                 column![
                     text(label).size(12),
-                    progress_bar(0.0..=total.max(1) as f32, self.next as f32)
+                    progress_bar(0.0..=total.max(1) as f32, self.checked as f32)
                         .length(Length::Fixed(200.0))
                         .girth(3)
                         .style(progress_style),

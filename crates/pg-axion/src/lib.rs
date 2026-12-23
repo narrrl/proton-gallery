@@ -290,7 +290,7 @@ mod tests {
     use super::*;
 
     fn base() -> ProtonClientConfiguration {
-        proton_gallery_drive_rs::client_configuration()
+        proton_gallery_drive_rs::client_configuration("0.0.0")
     }
 
     fn server(url: &str) -> Server {

@@ -21,6 +21,8 @@ pub struct PlacePhoto {
 pub struct PlaceBatch {
     pub photos: Vec<PlacePhoto>,
     pub next: u32,
+    /// How many pending photos the batch read, located or not.
+    pub read: u32,
     pub failed: u32,
 }
 
@@ -29,17 +31,52 @@ pub struct PhotoPlaces(PlacesScan);
 
 #[uniffi::export]
 impl PhotoPlaces {
+    /// The timeline's length: the batches are done once `next` reaches it.
     pub fn count(&self) -> u32 {
         self.0.outline.len() as u32
+    }
+
+    /// How many photos the batches still have to read.
+    pub fn pending(&self) -> u32 {
+        self.0.pending() as u32
+    }
+
+    /// The photos already located, to show before any batch runs.
+    pub fn located(&self) -> Vec<PlacePhoto> {
+        self.0
+            .located
+            .iter()
+            .map(|photo| place_photo(&self.0, photo))
+            .collect()
+    }
+}
+
+fn place_photo(
+    scan: &PlacesScan,
+    photo: &proton_gallery_app_rs::places::LocatedPhoto,
+) -> PlacePhoto {
+    let point = photo.coordinates.projected();
+    PlacePhoto {
+        id: scan.outline.ids[photo.index].clone(),
+        name: photo.name.clone(),
+        x: point.x,
+        y: point.y,
+        place: photo.place.clone(),
+        index: photo.index as u32,
     }
 }
 
 #[uniffi::export]
 impl GalleryEngine {
-    pub fn start_places(&self) -> Result<Arc<PhotoPlaces>, GalleryError> {
-        Ok(Arc::new(PhotoPlaces(
-            self.runtime.block_on(self.app.places_scan())?,
-        )))
+    /// Places as the catalog knows it. `retry` reads again the photos whose
+    /// location failed recently, which are otherwise left alone for a while.
+    pub fn start_places(&self, retry: bool) -> Result<Arc<PhotoPlaces>, GalleryError> {
+        let scan = if retry {
+            self.runtime.block_on(self.app.places_scan_retrying())?
+        } else {
+            self.runtime.block_on(self.app.places_scan())?
+        };
+        Ok(Arc::new(PhotoPlaces(scan)))
     }
 
     pub async fn places_batch(
@@ -58,20 +95,11 @@ impl GalleryEngine {
         Ok(PlaceBatch {
             photos: batch
                 .photos
-                .into_iter()
-                .map(|photo| {
-                    let point = photo.coordinates.projected();
-                    PlacePhoto {
-                        id: scan.0.outline.ids[photo.index].clone(),
-                        name: photo.name,
-                        x: point.x,
-                        y: point.y,
-                        place: photo.place,
-                        index: photo.index as u32,
-                    }
-                })
+                .iter()
+                .map(|photo| place_photo(&scan.0, photo))
                 .collect(),
             next: batch.next as u32,
+            read: batch.read as u32,
             failed: batch.failed as u32,
         })
     }

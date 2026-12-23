@@ -112,7 +112,8 @@ data class PlacesProgress(
 )
 
 data class PlacesActions(
-    val scan: suspend ((PlacesProgress) -> Unit) -> Unit = { _ -> },
+    /** Places as known, then what is left to read; true reads failed photos again. */
+    val scan: suspend (Boolean, (PlacesProgress) -> Unit) -> Unit = { _, _ -> },
     val open: suspend (String) -> Pair<GalleryOutline, Int>? = { null },
     /** The timeline record of a located photo, for its thumbnail. */
     val item: suspend (String) -> GalleryItem? = { null },
@@ -284,6 +285,7 @@ fun PlacesScreen(actions: PlacesActions, revision: Int, padding: PaddingValues, 
             val quiet = photos.isNotEmpty() && !forced
             // Let a burst of changes, such as a sync's, settle first.
             if (quiet && scannedFor != null) delay(RESCAN_SETTLE_MS)
+            val retrying = forced
             forced = false
             val found = ArrayList<PlacePhoto>()
             var unchecked = 0
@@ -298,7 +300,7 @@ fun PlacesScreen(actions: PlacesActions, revision: Int, padding: PaddingValues, 
             }
             failed = false
             try {
-                actions.scan { batch ->
+                actions.scan(retrying) { batch ->
                     found += batch.newPhotos
                     unchecked = batch.failed
                     if (quiet) return@scan

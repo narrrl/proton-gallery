@@ -2,8 +2,18 @@
 
 ## Unreleased
 
+### Security
+
+- **Dependencies with known vulnerabilities are updated**, among them the
+  post-quantum signature code behind OpenPGP (rPGP 0.23).
+
 ### Fixed
 
+- **The app says when your session ended.** Albums, Drive folders, backup and
+  settings asked you to check your connection when Proton had ended the
+  session. They now ask you to sign in again.
+- **Proton sees the app's own version** instead of the version of a library
+  inside it.
 - **Accounts with post-quantum encryption turned on open again.** Turning it
   on in Proton gives the account new address keys that the Proton SDK could
   not read before 0.15.5, so the photo library failed to open with "missing
@@ -11,6 +21,9 @@
 
 ### Changed
 
+- **Places opens with the photos it already knows.** Only photos not read
+  before are read, so opening Places after a sync no longer walks through the
+  whole library. Retry reads the photos again whose location failed.
 - **Photos and videos open sooner.** With the Proton SDK 0.15.6 a file opens
   in one round trip when its revision is known, and reading a node unlocks
   one half of its key instead of both.

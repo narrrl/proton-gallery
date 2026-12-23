@@ -18,7 +18,13 @@ pub(crate) async fn open(
     vault: Arc<dyn CredentialVault>,
 ) -> proton_gallery_app_rs::Result<proton_gallery_app_rs::App> {
     let connector = Arc::new(pg_axion::AxionConnector::in_root(&root));
-    proton_gallery_app_rs::App::open_with_connector(root, vault, connector).await
+    proton_gallery_app_rs::App::open_with_connector(
+        root,
+        vault,
+        crate::client_configuration(),
+        connector,
+    )
+    .await
 }
 
 /// The way to the account's Axion server, for the connection report.
@@ -100,7 +106,7 @@ impl GalleryEngine {
             .runtime
             .block_on(ServerIdentity::probe(
                 &server,
-                &proton_gallery_drive_rs::client_configuration(),
+                &crate::client_configuration(),
             ))
             .map_err(|error| problem(error.user_message()))?;
         Ok(identity.name().to_owned())

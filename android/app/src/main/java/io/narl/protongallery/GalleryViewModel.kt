@@ -702,20 +702,28 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    suspend fun scanPlaces(update: (PlacesProgress) -> Unit) {
+    /**
+     * The photos the catalog already located, at once, then the few it has not
+     * read yet. After a sync only the new photos are read; a photo whose
+     * location failed is left alone for a while unless [retry] is set.
+     */
+    suspend fun scanPlaces(retry: Boolean, update: (PlacesProgress) -> Unit) {
         val repo = repository.value ?: return
         placesOutlineLock.withLock { placesOutline = null }
         placesScanRevision = PhotosSync.state.value.revision
-        repo.placesScan().use { scan ->
-            val total = scan.count().toInt()
+        repo.placesScan(retry).use { scan ->
+            val length = scan.count().toInt()
+            val pending = scan.pending().toInt()
             var next = 0u
+            var checked = 0
             var failed = 0
-            update(PlacesProgress(total = total, scanning = total > 0))
-            while (next.toInt() < total) {
+            update(PlacesProgress(scan.located(), 0, pending, 0, pending > 0))
+            while (pending > 0 && next.toInt() < length) {
                 val batch = repo.placesBatch(scan, next)
                 next = batch.next
+                checked += batch.read.toInt()
                 failed += batch.failed.toInt()
-                update(PlacesProgress(batch.photos, next.toInt(), total, failed, next.toInt() < total))
+                update(PlacesProgress(batch.photos, checked, pending, failed, next.toInt() < length))
             }
         }
     }

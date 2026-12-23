@@ -3,7 +3,7 @@
 use proton_gallery_drive_rs::auth::{AuthError, CredentialVault};
 use proton_gallery_rs::model::AssetKey;
 use std::path::PathBuf;
-use std::sync::{Arc, atomic::Ordering};
+use std::sync::Arc;
 
 mod albums;
 #[cfg(target_os = "android")]
@@ -36,6 +36,11 @@ pub enum GalleryError {
     Operation { detail: String },
 }
 
+/// How this app introduces itself to Proton.
+fn client_configuration() -> proton_sdk::config::ProtonClientConfiguration {
+    proton_gallery_drive_rs::client_configuration(env!("CARGO_PKG_VERSION"))
+}
+
 impl From<proton_gallery_app_rs::Error> for GalleryError {
     fn from(error: proton_gallery_app_rs::Error) -> Self {
         match error {
@@ -49,9 +54,7 @@ impl From<proton_gallery_app_rs::Error> for GalleryError {
 
 impl From<proton_gallery_rs::Error> for GalleryError {
     fn from(error: proton_gallery_rs::Error) -> Self {
-        Self::Operation {
-            detail: error.to_string(),
-        }
+        proton_gallery_app_rs::Error::from(error).into()
     }
 }
 
@@ -289,7 +292,11 @@ impl GalleryEngine {
         #[cfg(feature = "axion")]
         let app = runtime.block_on(axion::open(root, vault))?;
         #[cfg(not(feature = "axion"))]
-        let app = runtime.block_on(proton_gallery_app_rs::App::open(root, vault))?;
+        let app = runtime.block_on(proton_gallery_app_rs::App::open(
+            root,
+            vault,
+            client_configuration(),
+        ))?;
         Ok(Arc::new(Self { runtime, app }))
     }
 

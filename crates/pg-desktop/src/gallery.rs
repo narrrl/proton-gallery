@@ -612,9 +612,15 @@ async fn open_app(
     vault: Arc<dyn proton_gallery_drive_rs::auth::CredentialVault>,
 ) -> proton_gallery_app_rs::Result<App> {
     #[cfg(feature = "axion")]
-    return App::open_with_connector(data_dir, vault, crate::axion::connector(data_dir)).await;
+    return App::open_with_connector(
+        data_dir,
+        vault,
+        crate::client_configuration(),
+        crate::axion::connector(data_dir),
+    )
+    .await;
     #[cfg(not(feature = "axion"))]
-    App::open(data_dir, vault).await
+    App::open(data_dir, vault, crate::client_configuration()).await
 }
 
 impl Gallery {
@@ -1198,7 +1204,7 @@ impl Gallery {
                     return Task::none();
                 }
                 if let Some(app) = self.app() {
-                    let indexed = app.indexed.load(std::sync::atomic::Ordering::Relaxed);
+                    let indexed = app.photos_indexed();
                     let grew = indexed > self.sync.indexed;
                     self.sync.indexed = indexed;
                     if self.demo() && grew {
@@ -1740,10 +1746,17 @@ impl Gallery {
                 match result {
                     Ok(scan) => {
                         if let Some(rescan) = self.places.rescan.as_mut() {
+                            rescan.photos = scan.located.clone();
                             rescan.scan = Some(scan);
                             return self.rescan_places_step();
                         }
+                        // What the catalog already located shows at once;
+                        // the batches only read what is new.
+                        self.places.photos = scan.located.clone();
                         self.places.scan = Some(scan);
+                        if !self.places.photos.is_empty() {
+                            self.places.refit();
+                        }
                         self.places_batch_done()
                     }
                     Err(_) if self.places.rescan.is_some() => self.rescan_places_failed(),
@@ -1768,6 +1781,7 @@ impl Gallery {
                         }
                         let first = self.places.photos.is_empty() && !batch.photos.is_empty();
                         self.places.next = batch.next;
+                        self.places.checked += batch.read;
                         self.places.failed += batch.failed;
                         self.places.photos.extend(batch.photos);
                         if first {
@@ -2228,12 +2242,22 @@ impl Gallery {
         };
         let request = self.places.request;
         let generation = app.generation();
+        // A Full start is a Retry or changed hidden albums: read again the
+        // photos whose location failed, which a scan otherwise leaves alone.
+        let retry = refresh == PlacesRefresh::Full;
         let demo = self.demo();
         let (task, handle) = spawn(
             &app,
             move |app| async move {
                 if demo {
                     return app.demo_places().await.map(Arc::new).map_err(shown);
+                }
+                if retry {
+                    return app
+                        .places_scan_retrying()
+                        .await
+                        .map(Arc::new)
+                        .map_err(shown);
                 }
                 app.places_scan().await.map(Arc::new).map_err(shown)
             },
@@ -4933,9 +4957,13 @@ mod tests {
     async fn gallery(count: usize) -> (tempfile::TempDir, Gallery) {
         let dir = tempfile::tempdir().unwrap();
         let app = Arc::new(
-            App::open(dir.path(), Arc::new(vault::TemporaryVault::default()))
-                .await
-                .unwrap(),
+            App::open(
+                dir.path(),
+                Arc::new(vault::TemporaryVault::default()),
+                crate::client_configuration(),
+            )
+            .await
+            .unwrap(),
         );
         let source = proton_gallery_rs::synthetic::SyntheticSource::new(count).unwrap();
         app.index_source(
@@ -5484,6 +5512,22 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn photos_the_catalog_already_located_show_before_any_batch_is_read() {
+        let (_dir, mut gallery) = gallery(20).await;
+        let app = gallery.app().unwrap().clone();
+        let mut scan = app.demo_places().await.unwrap();
+        scan.located = crate::bench::located_photos(3);
+        let request = gallery.places.request;
+        let _ = gallery.update(Message::PlacesReady(
+            request,
+            app.generation(),
+            Ok(Arc::new(scan)),
+        ));
+        assert_eq!(gallery.places.photos.len(), 3);
+        assert_eq!(gallery.places.checked, 0);
+    }
+
+    #[tokio::test]
     async fn queued_sync_ticks_and_results_cannot_repopulate_the_library_during_signout() {
         let (_dir, mut gallery) = gallery(20).await;
         gallery.options.demo = None;
@@ -5496,7 +5540,7 @@ mod tests {
         let _ = gallery.update(Message::SignOut);
         assert_eq!(app.generation(), generation);
         let request = gallery.outline_request;
-        app.indexed.store(10, std::sync::atomic::Ordering::Relaxed);
+        app.index_photos().await.report(10);
         let _ = gallery.update(Message::SyncTick);
         assert_eq!(gallery.outline_request, request);
         let _ = gallery.update(Message::OutlineLoaded(request, generation, Ok(outline)));

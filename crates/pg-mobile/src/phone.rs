@@ -112,16 +112,8 @@ impl Read for HostReader {
     }
 }
 
-fn remote_failure(what: &'static str) -> impl Fn(ProtonError) -> GalleryError {
-    move |e| {
-        tracing::warn!(
-            "{what} failed: {}",
-            proton_gallery_drive_rs::auth::cause_chain(&e)
-        );
-        GalleryError::Operation {
-            detail: format!("Couldn’t {what}. Check your connection and try again."),
-        }
-    }
+fn remote_failure(what: &'static str) -> impl FnOnce(ProtonError) -> GalleryError {
+    move |error| crate::photo_albums::album_failure(what)(error).into()
 }
 
 /// Why an upload failed, in words that suggest what to do about it.
@@ -372,7 +364,7 @@ impl GalleryEngine {
     /// offered again, so they cannot hold up the rest of the check.
     pub fn check_backup(&self, skip: Vec<String>) -> Result<Vec<PhoneRef>, GalleryError> {
         self.runtime.block_on(async {
-            let _guard = self.backup_check.lock().await;
+            let _guard = self.app.check_backup().await;
             let account = self.auth.account().await?;
             let photos = ProtonPhotosClient::from_drive_client(account.drive.clone());
             let id = account.id.clone();
