@@ -12,7 +12,7 @@ license = "MIT"
 # Gallery core, Drive adapter and app services, shared with proton-drive-linux
 # through crates.io (https://github.com/narrrl/proton-rs).
 proton-gallery-rs = "0.3.0"
-proton-map-rs = "0.1.0"
+proton-map-rs = "0.1.1"
 proton-gallery-drive-rs = "0.6.0"
 proton-gallery-app-rs = "0.6.0"
 proton-auth-rs = "0.7.0"
