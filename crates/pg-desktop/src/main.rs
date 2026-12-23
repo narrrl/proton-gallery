@@ -32,6 +32,11 @@ const USAGE: &str = "Usage: proton-gallery [--demo [COUNT]] [--data-dir DIR]\n  
 #[cfg(feature = "axion")]
 const USAGE: &str = "Usage: proton-gallery [--demo [COUNT]] [--data-dir DIR] [--theme proton|axion]\n       proton-gallery --bench [--count N] [--points N] [--quick] [--json]";
 
+/// How this app introduces itself to Proton.
+fn client_configuration() -> proton_sdk::config::ProtonClientConfiguration {
+    proton_gallery_drive_rs::client_configuration(env!("CARGO_PKG_VERSION"))
+}
+
 fn options() -> Result<Options, String> {
     let mut options = Options {
         demo: None,

@@ -96,7 +96,7 @@ class GalleryRepository private constructor(private val context: Context) {
         engine.revokePublicDriveLink(album.gallery, album.id)
     }
     suspend fun galleryVisibilityReady() = withContext(Native) { engine.galleryVisibilityReady() }
-    suspend fun placesScan() = withContext(Native) { engine.startPlaces() }
+    suspend fun placesScan(retry: Boolean) = withContext(Native) { engine.startPlaces(retry) }
     suspend fun photoLocation(item: io.narl.protongallery.bridge.GalleryItem) =
         withContext(Native) { engine.photoLocation(item.assetKey, item.revision) }
     suspend fun placesBatch(scan: io.narl.protongallery.bridge.PhotoPlaces, start: UInt) =

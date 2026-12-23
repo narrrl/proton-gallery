@@ -139,11 +139,11 @@ impl GalleryEngine {
     }
     /// Media indexed so far by the running Photos sync.
     pub fn sync_progress(&self) -> u64 {
-        self.indexed.load(Ordering::Relaxed)
+        self.photos_indexed()
     }
     /// Media indexed so far by the running Drive gallery add or refresh.
     pub fn drive_progress(&self) -> u64 {
-        self.drive_indexed.load(Ordering::Relaxed)
+        self.app.drive_indexed()
     }
     pub fn sync_photos(&self, repair: bool) -> Result<PhotosSyncStatus, GalleryError> {
         Ok(self

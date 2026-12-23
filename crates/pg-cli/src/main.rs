@@ -347,7 +347,7 @@ async fn sign_in(
     let password = Zeroizing::new(rpassword::prompt_password("Proton password: ")?);
     let mut session = cancellable(cancel, async {
         ProtonApiSession::begin(
-            proton_gallery_drive_rs::client_configuration(),
+            proton_gallery_drive_rs::client_configuration(env!("CARGO_PKG_VERSION")),
             username,
             password.as_bytes(),
         )

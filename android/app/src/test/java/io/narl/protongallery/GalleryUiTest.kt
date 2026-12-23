@@ -224,7 +224,7 @@ class GalleryUiTest {
         render(fixtures, ThemeMode.Dark, initialLocation = GalleryLocation(), photosTab = true,
             account = AccountState(status = AccountStatus(SignInStage.CONNECTED, "demo", null, false)),
             places = PlacesActions(
-                scan = { update -> update(PlacesProgress(photos, checked = 3, total = 3, scanning = false)) },
+                scan = { _, update -> update(PlacesProgress(photos, checked = 3, total = 3, scanning = false)) },
                 open = { id -> opened = id; outline to fixtures.indexOfFirst { it.id == id } },
             ))
         compose.onNodeWithContentDescription("Places").performClick()
@@ -242,7 +242,7 @@ class GalleryUiTest {
         val photos = items.mapIndexed { index, it -> PlacePhoto(it.id, it.name, 0.537, 0.328, "Berlin", index.toUInt()) }
         render(items, ThemeMode.Dark, initialLocation = GalleryLocation(GallerySection.Places),
             account = AccountState(status = AccountStatus(SignInStage.CONNECTED, "demo", null, false)),
-            places = PlacesActions(scan = { update ->
+            places = PlacesActions(scan = { _, update ->
                 update(PlacesProgress(photos, checked = 2, total = 2, scanning = false))
             }))
         compose.waitUntil(UI_TIMEOUT_MS) { compose.onAllNodesWithContentDescription("Photo map").fetchSemanticsNodes().isNotEmpty() }
@@ -259,7 +259,7 @@ class GalleryUiTest {
         val photos = items.mapIndexed { index, it -> PlacePhoto(it.id, it.name, 0.537 + index * .01, 0.328, "Berlin", index.toUInt()) }
         render(items, ThemeMode.Light, initialLocation = GalleryLocation(GallerySection.Places),
             account = AccountState(status = AccountStatus(SignInStage.CONNECTED, "demo", null, false)),
-            places = PlacesActions(scan = { update ->
+            places = PlacesActions(scan = { _, update ->
                 update(PlacesProgress(photos, checked = 2, total = 2, scanning = false))
             }))
         compose.waitUntil(UI_TIMEOUT_MS) { compose.onAllNodesWithContentDescription("Photo map").fetchSemanticsNodes().isNotEmpty() }
@@ -917,7 +917,7 @@ class GalleryUiTest {
             photoAlbums = albums, driveRoots = listOf("Wildlife" to 8, "Glaciers" to 9, "City walks" to 16, "Woodland" to 18).map { (name, i) ->
                 FolderAlbum("gallery-$i", "root-$i", null, name, 0uL, 2uL, cover = items[i])
             },
-            places = PlacesActions(scan = { update -> update(PlacesProgress(places, checked = 4, total = 4, scanning = false)) },
+            places = PlacesActions(scan = { _, update -> update(PlacesProgress(places, checked = 4, total = 4, scanning = false)) },
                 item = { id -> items.firstOrNull { it.id == id } },
                 basemap = { io.narl.protongallery.bridge.PlacesMap.openPath(File("build/generated/basemap/$BASEMAP_ASSET").absolutePath) }))
         compose.onNodeWithContentDescription("Albums").performClick()

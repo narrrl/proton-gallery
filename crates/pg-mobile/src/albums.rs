@@ -4,6 +4,7 @@ use super::*;
 use proton_drive_rs::Node;
 use proton_gallery_rs::library::{AlbumSettings, Grouping};
 use proton_gallery_rs::model::{AccountId, SortOrder};
+use proton_sdk::error::ProtonError;
 use proton_sdk::ids::NodeUid;
 
 /// How a grid is divided into headed sections.
@@ -135,13 +136,29 @@ fn folder_uid(id: &str) -> Result<NodeUid, GalleryError> {
     }
 }
 
-fn remote(what: &str, error: &dyn std::error::Error) -> GalleryError {
-    tracing::warn!(
-        "{what}: {}",
-        proton_gallery_drive_rs::auth::cause_chain(error)
-    );
-    GalleryError::Operation {
-        detail: format!("{what}. Check your connection and try again."),
+fn remote(what: &'static str) -> impl FnOnce(ProtonError) -> GalleryError {
+    move |error| {
+        proton_gallery_app_rs::remote(format!("{what}. Check your connection and try again."))(
+            error,
+        )
+        .into()
+    }
+}
+
+/// A failed scan: a call to Proton that failed is told by what was being read.
+fn scan_failure(error: proton_gallery_rs::Error) -> GalleryError {
+    match error.into() {
+        proton_gallery_app_rs::Error::Remote { source, .. } => {
+            tracing::warn!(
+                "reading a Drive folder failed: {}",
+                proton_gallery_drive_rs::auth::cause_chain(source.as_ref())
+            );
+            GalleryError::Operation {
+                detail: "Couldn’t read this Drive folder. Check your connection and try again."
+                    .to_owned(),
+            }
+        }
+        other => other.into(),
     }
 }
 
@@ -232,11 +249,11 @@ impl GalleryEngine {
                     None => drive
                         .get_my_files_folder()
                         .await
-                        .map_err(|e| remote("Couldn’t open My files", &e))?,
+                        .map_err(remote("Couldn’t open My files"))?,
                     Some(id) => drive
                         .get_node(&folder_uid(id)?)
                         .await
-                        .map_err(|e| remote("Couldn’t open this folder", &e))?
+                        .map_err(remote("Couldn’t open this folder"))?
                         .ok_or(proton_gallery_rs::Error::NotFound)?,
                 };
                 if !folder.is_folder() || folder.trashed {
@@ -245,13 +262,13 @@ impl GalleryEngine {
                 let ids = drive
                     .enumerate_folder_children_node_uids(&folder.uid)
                     .await
-                    .map_err(|e| remote("Couldn’t list this folder", &e))?;
+                    .map_err(remote("Couldn’t list this folder"))?;
                 let mut children = Vec::new();
                 for batch in ids.chunks(PageSize::MAX) {
                     let nodes = drive
                         .enumerate_nodes(batch)
                         .await
-                        .map_err(|e| remote("Couldn’t list this folder", &e))?;
+                        .map_err(remote("Couldn’t list this folder"))?;
                     children.extend(nodes.into_iter().filter(|n| n.is_folder() && !n.trashed));
                     if children.len() >= MAX_LISTED_FOLDERS {
                         children.truncate(MAX_LISTED_FOLDERS);
@@ -341,9 +358,8 @@ impl GalleryEngine {
         gallery: Option<SourceId>,
     ) -> Result<String, GalleryError> {
         self.runtime.block_on(async {
-            let _guard = self.drive_sync.lock().await;
+            let indexing = self.index_drive().await;
             let account = self.auth.account().await?;
-            self.drive_indexed.store(0, Ordering::Relaxed);
             let uid = match (folder, gallery) {
                 (Some(uid), _) => uid,
                 (None, Some(gallery)) => {
@@ -373,10 +389,9 @@ impl GalleryEngine {
                 biased;
                 _ = account.cancel.cancelled() => return Err(proton_gallery_rs::Error::Cancelled.into()),
                 result = account.drive.get_node(&uid) => result
-                    .map_err(|e| remote("Couldn’t open this folder", &e))?
+                    .map_err(remote("Couldn’t open this folder"))?
                     .ok_or(proton_gallery_rs::Error::NotFound)?,
             };
-            let indexed = &self.drive_indexed;
             // Media found so far across albums: finished albums plus the current one.
             let (mut done, mut last, mut current) = (0u64, 0u64, None);
             let gallery = proton_gallery_drive_rs::galleries::scan_gallery(
@@ -392,14 +407,11 @@ impl GalleryEngine {
                         done += last;
                     }
                     last = checkpoint.indexed;
-                    indexed.store(done + last, Ordering::Relaxed);
+                    indexing.report(done + last);
                 },
             )
             .await
-            .map_err(|e| match e {
-                proton_gallery_rs::Error::Remote(_) => remote("Couldn’t read this Drive folder", &e),
-                other => other.into(),
-            })?;
+            .map_err(scan_failure)?;
             Ok(gallery.to_string())
         })
     }

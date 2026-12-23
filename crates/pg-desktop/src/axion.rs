@@ -142,7 +142,7 @@ impl ServerField {
         let (task, handle) = Task::perform(
             async move {
                 tokio::time::sleep(Duration::from_millis(500)).await;
-                ServerIdentity::probe(&server, &proton_gallery_drive_rs::client_configuration())
+                ServerIdentity::probe(&server, &crate::client_configuration())
                     .await
                     .map(|identity| identity.name().to_owned())
                     .map_err(|error| error.user_message().to_owned())

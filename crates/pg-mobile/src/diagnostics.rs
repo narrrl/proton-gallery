@@ -141,7 +141,7 @@ impl Endpoint {
         Self {
             host: HOST.to_owned(),
             port: 443,
-            config: proton_gallery_drive_rs::client_configuration(),
+            config: crate::client_configuration(),
             path: "tests/ping",
             label: "Proton API",
         }
@@ -158,7 +158,7 @@ pub(crate) async fn connection_report(endpoint: Endpoint) -> String {
         env!("CARGO_PKG_VERSION"),
         std::env::consts::ARCH
     );
-    let _ = writeln!(out, "Client: {}", proton_gallery_drive_rs::APP_VERSION);
+    let _ = writeln!(out, "Client: {}", endpoint.config.app_version);
     let _ = writeln!(
         out,
         "Certificate check: {}",

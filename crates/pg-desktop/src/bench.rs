@@ -109,9 +109,13 @@ pub fn run(config: &Config) -> Result<Vec<Measure>, String> {
 }
 
 async fn open(dir: &std::path::Path) -> Result<App, String> {
-    App::open(dir, Arc::new(TemporaryVault::default()))
-        .await
-        .map_err(|e| e.to_string())
+    App::open(
+        dir,
+        Arc::new(TemporaryVault::default()),
+        crate::client_configuration(),
+    )
+    .await
+    .map_err(|e| e.to_string())
 }
 
 /// What the app does when it shows the demo timeline: its outline, then the
