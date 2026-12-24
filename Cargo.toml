@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/pg-cli", "crates/pg-mobile", "crates/pg-desktop", "crates/pg-axion"]
 
 [workspace.package]
-version = "0.11.1"
+version = "0.11.2"
 edition = "2024"
 rust-version = "1.96"
 license = "MIT"
@@ -13,9 +13,9 @@ license = "MIT"
 # through crates.io (https://github.com/narrrl/proton-rs).
 proton-gallery-rs = "0.3.0"
 proton-map-rs = "0.1.1"
-proton-gallery-drive-rs = "0.6.0"
+proton-gallery-drive-rs = "0.6.1"
 proton-gallery-app-rs = "0.6.0"
-proton-auth-rs = "0.7.0"
+proton-auth-rs = "0.7.2"
 proton-media-rs = { version = "0.7.0", features = ["image"] }
 proton-sdk = "0.18.0"
 proton-drive-rs = "0.18.0"

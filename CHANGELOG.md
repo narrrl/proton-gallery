@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.11.2
+
+### Install
+
+- Android 12 or later. Download the signed `proton-gallery-v0.11.2.apk` for
+  arm64 or x86_64. It updates the regular Proton Gallery app in place.
+- Windows 10 and 11 (x86_64). Download `proton-gallery-0.11.2-x64.msi`, or the
+  portable `proton-gallery-0.11.2-x86_64-windows.zip`.
+- Ubuntu 24.04 and Debian 13. Download the x86_64 `.deb`.
+- Fedora. Download the signed x86_64 `.rpm` and the accompanying public key.
+- Arch Linux. Check out this tag and run `cd packaging && makepkg -fi`.
+
+### Fixed
+
+- **You stay signed in when the system's key store refuses to save a renewed
+  session for a moment.** Gallery saves it again until it succeeds. Before, it
+  waited for the next renewal, and a restart in between asked for a new sign-in.
+
 ## 0.11.1
 
 ### Install
