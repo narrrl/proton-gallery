@@ -13,9 +13,9 @@ license = "MIT"
 # through crates.io (https://github.com/narrrl/proton-rs).
 proton-gallery-rs = "0.3.0"
 proton-map-rs = "0.1.1"
-proton-gallery-drive-rs = "0.6.0"
+proton-gallery-drive-rs = "0.6.1"
 proton-gallery-app-rs = "0.6.0"
-proton-auth-rs = "0.7.0"
+proton-auth-rs = "0.7.2"
 proton-media-rs = { version = "0.7.0", features = ["image"] }
 proton-sdk = "0.18.0"
 proton-drive-rs = "0.18.0"

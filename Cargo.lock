@@ -5440,15 +5440,18 @@ dependencies = [
 
 [[package]]
 name = "proton-auth-rs"
-version = "0.7.0"
+version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6fdee997d069d8af3e13be31441c48db236210460afe32ae6d7c35750ed07b41"
+checksum = "bcec1a0271aad48782f84b40d3dcabfc7c7c1f4da7d12951abd3a8ad05a806bc"
 dependencies = [
  "apple-native-keyring-store",
  "dbus",
  "dbus-secret-service",
  "dbus-secret-service-keyring-store",
  "keyring-core",
+ "proton-sdk",
+ "serde",
+ "serde_json",
  "thiserror 2.0.21",
  "tracing",
  "windows-native-keyring-store",
@@ -5533,12 +5536,13 @@ dependencies = [
 
 [[package]]
 name = "proton-gallery-drive-rs"
-version = "0.6.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "133d02978cec9573860d2c888151b5c6def5a5d4ecf15fc0f7b3f7ac72433a94"
+checksum = "60d193a4ed19bae3d034839c2cdf12a09bc3a9e0811082ee3c04e61349985737"
 dependencies = [
  "async-trait",
  "hex",
+ "proton-auth-rs",
  "proton-drive-rs",
  "proton-drive-tree-rs",
  "proton-gallery-rs",

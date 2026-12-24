@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **You stay signed in when the system's key store refuses to save a renewed
+  session for a moment.** Gallery saves it again until it succeeds. Before, it
+  waited for the next renewal, and a restart in between asked for a new sign-in.
+
 ## 0.11.1
 
 ### Install
