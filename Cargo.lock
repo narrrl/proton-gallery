@@ -5045,7 +5045,7 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "pg-axion"
-version = "0.11.0"
+version = "0.11.1"
 dependencies = [
  "async-trait",
  "axion-client",
@@ -5058,7 +5058,7 @@ dependencies = [
 
 [[package]]
 name = "pg-cli"
-version = "0.11.0"
+version = "0.11.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -5076,7 +5076,7 @@ dependencies = [
 
 [[package]]
 name = "pg-desktop"
-version = "0.11.0"
+version = "0.11.1"
 dependencies = [
  "async-trait",
  "chrono",
@@ -5111,7 +5111,7 @@ dependencies = [
 
 [[package]]
 name = "pg-mobile"
-version = "0.11.0"
+version = "0.11.1"
 dependencies = [
  "android_logger",
  "hex",

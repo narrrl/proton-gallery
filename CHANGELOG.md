@@ -1,11 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.11.1
+
+### Install
+
+- Android 12 or later. Download the signed `proton-gallery-v0.11.1.apk` for
+  arm64 or x86_64. It updates the regular Proton Gallery app in place.
+- Windows 10 and 11 (x86_64). Download `proton-gallery-0.11.1-x64.msi`, or the
+  portable `proton-gallery-0.11.1-x86_64-windows.zip`.
+- Ubuntu 24.04 and Debian 13. Download the x86_64 `.deb`.
+- Fedora. Download the signed x86_64 `.rpm` and the accompanying public key.
+- Arch Linux. Check out this tag and run `cd packaging && makepkg -fi`.
 
 ### Security
 
-- **Dependencies with known vulnerabilities are updated**, among them the
-  post-quantum signature code behind OpenPGP (rPGP 0.23).
+- **Dependencies with known vulnerabilities are updated**, among them the RSA
+  and curve25519 code behind OpenPGP (rPGP 0.23).
 
 ### Fixed
 
@@ -17,19 +27,20 @@
 - **Accounts with post-quantum encryption turned on open again.** Turning it
   on in Proton gives the account new address keys that the Proton SDK could
   not read before 0.15.5, so the photo library failed to open with "missing
-  key". The SDK and Drive libraries are updated to 0.15.6.
+  key".
 
 ### Changed
 
 - **Places opens with the photos it already knows.** Only photos not read
   before are read, so opening Places after a sync no longer walks through the
   whole library. Retry reads the photos again whose location failed.
-- **Photos and videos open sooner.** With the Proton SDK 0.15.6 a file opens
-  in one round trip when its revision is known, and reading a node unlocks
-  one half of its key instead of both.
+- **Photos and videos open sooner.** A file opens in one round trip when
+  its revision is known, and reading a node unlocks one half of its key
+  instead of both.
 - **Signing in says the app is not Proton's.** The sign-in screen on Android
-  and the desktop, and `pg-cli`, show "This is a third-party application not officially supported by Proton.", as Proton's usage guidelines for
-  apps it did not make ask, where the account is asked for.
+  and the desktop, and `pg-cli`, show "This is a third-party application
+  not officially supported by Proton." where the account is asked for, as
+  Proton's usage guidelines for apps it did not make ask.
 
 ## 0.11.0
 
