@@ -1,60 +1,65 @@
 # Architecture
 
 Android calls shared application services through `pg-mobile`. The Rust/Iced
-desktop calls `proton-gallery-app-rs` directly. Both use `proton-gallery-rs` for
-the SQLite catalog and layout and `proton-gallery-drive-rs` for Proton SDK
-access. These three crates live in the proton-rs workspace and are shared with
-Proton Drive Linux. The sections below record the target
-architecture for shared scheduling, media jobs, offline retention, and durable
-media-event reconciliation.
+desktop calls `proton-gallery-app-rs` directly. Section 1 is what is built.
+The later sections also record the target design for shared scheduling, offline
+retention and media jobs, and say so where they do.
 
-## 1. Target system boundary
+## 1. Crates
 
 ```mermaid
 flowchart TD
-    Desktop[Linux / Windows: Rust / Iced] --> App[pg-app: shared application services]
-    Android[Android: Kotlin / Compose] --> FFI
-    FFI[pg-mobile: UniFFI] --> App
-    App --> Core
-    Core --> Catalog[Local catalog and durable jobs]
-    Core --> Scheduler[Priority scheduler]
-    Core --> Media[pg-media: preview policy and media jobs]
-    Core --> Transfer[pg-transfer: offline and upload jobs]
-    Media --> Bytes[pg-bytes: ranges, block cache, reader leases]
-    Transfer --> Bytes
-    Scheduler --> Drive[pg-drive: Proton adapter]
-    Bytes --> Drive
-    Drive --> SDK[proton-drive-rs + proton-sdk]
-    SDK --> Remote[Proton API and encrypted block storage]
-    Bytes --> Store[Local encrypted object store]
-    Catalog --> DB[SQLite]
+    Desktop["pg-desktop: Rust / Iced, Linux and Windows"] --> App
+    Android["Android app: Kotlin / Compose"] --> Mobile["pg-mobile: UniFFI"]
+    Mobile --> App["proton-gallery-app-rs: account, library, sync, media, video, sharing"]
+    CLI["pg-cli"] --> DriveAd
+    App --> DriveAd["proton-gallery-drive-rs: Proton adapter"]
+    App --> Tree["proton-drive-tree-rs: folder walks, event feed"]
+    DriveAd --> Tree
+    DriveAd --> Core["proton-gallery-rs: catalog, timeline, grid, places"]
+    Desktop --> Media["proton-media-rs: image cache"]
+    Desktop --> Map["proton-map-rs: basemap"]
+    Mobile --> Map
+    Core --> DB[(SQLite)]
+    Tree --> SDK["proton-drive-rs, proton-sdk"]
+    DriveAd --> SDK
+    SDK --> Remote["Proton API and encrypted block storage"]
 ```
 
-The scheduler is a shared service injected into every network/CPU consumer, including the bytes layer. The diagram does not imply that only metadata calls are scheduled. A separate player adapter consumes `pg-bytes` and renders decoded video through platform APIs.
+An arrow means "depends on" or "stores in". The `pg-` crates are in this
+repository. The others are published from
+[proton-rs](https://github.com/narrrl/proton-rs) and
+[proton-sdk-rs](https://github.com/narrrl/proton-sdk-rs), and Proton Drive for
+Linux uses them too. `pg-axion` is only in the Axion builds.
 
-Start with `pg-core`, `pg-drive`, and `pg-cli`, with internal modules for catalog, scheduling, bytes, media, and transfers. Extract the named `pg-*` crates as interfaces settle; avoid creating many empty crates before the first vertical slice works. Frontend boundaries must be maintained from the beginning.
-
-| Boundary | Responsibility | Must not own |
+| Crate | Responsibility | Must not own |
 | --- | --- | --- |
-| `pg-app` | Account/session lifecycle, library queries, Photos/album sync, media retrieval | Frontend presentation state or platform credential implementation |
-| `pg-core` | Catalog, indexing, byte storage, geometry, typed IDs and errors | UI widgets or Android lifecycle |
-| `pg-drive` | SDK adaptation, account/source access, metadata pages, revision descriptions, remote writes | Product-specific offline policy |
-| Catalog module | Migrations, local queries, scan/event checkpoints, durable intent | Network calls while a transaction is open |
-| Scheduler module | Priority, cancellation, deduplication, resource permits | Unbounded task spawning |
-| `pg-bytes` | Immutable revision reads, block map, local object store, memory budgets, leases | Player UI or album semantics |
-| `pg-media` | Thumbnail/preview selection, extraction jobs, format capability and decode limits | A second HTTP/cache stack |
-| `pg-transfer` | Persistent jobs, folder policy expansion, local completion, upload recovery | An Android-only parallel job database |
-| `pg-ffi` | Coarse DTOs, opaque handles, explicit job cancellation, lifecycle adaptation | An independent copy of core logic |
+| `proton-gallery-app-rs` | Account/session lifecycle, library queries, Photos/album sync, media retrieval, on-demand video | Frontend presentation state or platform credential implementation |
+| `proton-gallery-rs` | Catalog, migrations, indexing, checkpoints, geometry, typed IDs and errors | UI widgets, Android lifecycle, or a network call while a transaction is open |
+| `proton-gallery-drive-rs` | SDK adaptation, account/source access, metadata pages, revision descriptions, remote writes | Product-specific offline policy |
+| `pg-mobile` | Coarse DTOs, opaque handles, explicit job cancellation, lifecycle adaptation | An independent copy of core logic |
 | Desktop / Android | Rendering, input, accessibility, platform players, credential and task-host adapters | Authoritative download progress or synchronization rules |
+
+Older documents use the names from before the crates moved to proton-rs:
+`pg-app` is `proton-gallery-app-rs`, `pg-core` is `proton-gallery-rs`, `pg-drive`
+is `proton-gallery-drive-rs`, and `pg-ffi` is `pg-mobile`.
+
+Not built: the priority scheduler of section 6, and the planned crates `pg-bytes`
+(block cache and reader leases), `pg-media` (preview jobs) and `pg-transfer`
+(durable offline and upload jobs). When they come, the scheduler serves every
+consumer of the network and the CPU, not only metadata calls.
 
 The core is Rust. Native players and image decoders may use C/C++ libraries or platform APIs. Kotlin handles Android permissions, picker URIs, notifications, and OS task hosting. None of those changes the ownership of scheduling, durable transfer state, or byte access.
 
 ## 2. Reuse strategy
 
-The workspace pins published `proton-sdk` and `proton-drive-rs` 0.12.1.
-Authentication, OpenPGP, block-URL refresh, and Photos requests belong in the SDK.
+The workspace uses published `proton-sdk` and `proton-drive-rs` releases, with the
+version in `Cargo.toml`. Authentication, OpenPGP, block-URL refresh, and Photos
+requests belong in the SDK.
 
-Port the generic streaming/cache ideas and relevant tests from `proton-stream`, preserving attribution. Its current `pstr-stream` depends on the show-oriented `pstr-core`; taking it as a direct application dependency would import an unsuitable domain model. First adapt a minimal generic byte layer into the gallery. Consider a published shared streaming crate after the gallery's requirements stabilize, without making a cross-repository refactor a prerequisite.
+What several Proton apps need goes into proton-rs. The block cache and the seekable
+reader of `proton-stream` went there as `proton-media-rs`; build a future byte
+layer on it.
 
 Study `proton-drive-linux` for photo indexing, pinning, cache publication, event application, and upload behavior. Do not depend on its daemon, FUSE layer, GTK UI, database schema, or Linux-specific key handling. Never open a sibling application's database for writes or silently adopt its login credentials.
 
@@ -78,7 +83,7 @@ ThumbnailSource -> thumbnails(asset_ids, variant) -> per-asset outcomes
 
 These are conceptual contracts, not claims that the SDK already exports matching methods. Add SDK pagination and verification APIs where needed; protocol work belongs in the SDK.
 
-Android Media3 and Linux GStreamer use `pg-app::video` for on-demand
+Android Media3 and Linux GStreamer use `proton_gallery_app_rs::video` for on-demand
 decrypted revision reads. Photos-specific routing and real-account codec
 coverage remain separate verification tasks.
 
@@ -118,10 +123,12 @@ Capture date precedence: source-provided capture metadata, valid EXIF/QuickTime 
 
 ## 5. Initial scan and event correctness
 
-The v0.2.0 settings poll stores per-account, per-volume cursors. It skips
-settings enumeration on an idle poll and advances cursors after successful
-reconciliation. This applies to Gallery configuration. The following sequence
-is the design for future media-catalog reconciliation.
+Two event polls exist. The settings poll stores per-account, per-volume cursors,
+skips the settings on an idle poll and advances a cursor only after it reconciled.
+The Photos poll reads the Photos volume's feed and commits the changes and its
+checkpoint in one catalog transaction; a feed that lost track asks for a full scan.
+Folder galleries are scanned again when the feed touches them. The sequence below
+is the design for a catalog of all sources.
 [Settings sync decisions](DECISIONS.md)
 
 1. Load local results and availability immediately after local unlock.
@@ -155,12 +162,12 @@ Network calls need deadlines, exponential retry with jitter, `Retry-After` suppo
 
 ## 7. Platform boundaries
 
-Desktop: Rust/Iced calls `pg-app` directly. It owns window/input state, viewport requests,
+Desktop: Rust/Iced calls `proton-gallery-app-rs` directly. It owns window/input state, viewport requests,
 visible focus, a bounded decoded-thumbnail cache, still-photo presentation, and
-the Linux GStreamer player. `pg-app`
+the Linux GStreamer player. `proton-gallery-app-rs`
 serializes account transitions and gates shared operations against sign-out cleanup;
-`pg-drive` cancels session work and guards refresh persistence. The Android UniFFI adapter
-also uses `pg-app`; it retains Android-specific player, Keystore, MediaStore and task hosting.
+`proton-gallery-drive-rs` cancels session work and guards refresh persistence. The Android UniFFI adapter
+also uses `proton-gallery-app-rs`; it retains Android-specific player, Keystore, MediaStore and task hosting.
 The old Compose desktop skeleton remains until Iced acceptance is recorded. See
 [desktop instructions](DESKTOP.md) and [measured acceptance](VALIDATION.md).
 
