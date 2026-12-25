@@ -11,16 +11,16 @@ license = "MIT"
 [workspace.dependencies]
 # Gallery core, Drive adapter and app services, shared with proton-drive-linux
 # through crates.io (https://github.com/narrrl/proton-rs).
-proton-gallery-rs = "0.3.0"
+proton-gallery-rs = "0.3.2"
 proton-map-rs = "0.1.1"
-proton-gallery-drive-rs = "0.6.1"
-proton-gallery-app-rs = "0.6.0"
-proton-auth-rs = "0.7.2"
-proton-media-rs = { version = "0.7.0", features = ["image"] }
-proton-sdk = "0.18.0"
-proton-drive-rs = "0.18.0"
+proton-gallery-drive-rs = "0.7.0"
+proton-gallery-app-rs = "0.7.0"
+proton-auth-rs = "0.8.0"
+proton-media-rs = { version = "0.8.0", features = ["image"] }
+proton-sdk = "0.19.0"
+proton-drive-rs = "0.19.0"
 # Axion's own API, for the `axion` builds only (docs: README, "Axion build").
-axion-client = "0.3.0"
+axion-client = "0.4.0"
 pg-axion = { path = "crates/pg-axion" }
 aes-gcm = { version = "0.11", features = ["zeroize"] }
 anyhow = "1"
