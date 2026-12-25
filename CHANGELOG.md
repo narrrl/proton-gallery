@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.11.3
+
+### Install
+
+- Android 12 or later. Download the signed `proton-gallery-v0.11.3.apk` for
+  arm64 or x86_64. It updates the regular Proton Gallery app in place.
+- Windows 10 and 11 (x86_64). Download `proton-gallery-0.11.3-x64.msi`, or the
+  portable `proton-gallery-0.11.3-x86_64-windows.zip`.
+- Ubuntu 24.04 and Debian 13. Download the x86_64 `.deb`.
+- Fedora. Download the signed x86_64 `.rpm` and the accompanying public key.
+- Arch Linux. Check out this tag and run `cd packaging && makepkg -fi`.
+
+### Changed
 
 - A screen of photos loads its pictures with two requests for their details and addresses, instead of two per photo.
 - The timeline of a large library opens faster. 12,000 photos took half a second to list, now a fifth.
