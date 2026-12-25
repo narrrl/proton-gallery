@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A screen of photos loads its pictures with two requests for their details and addresses, instead of two per photo.
+- The timeline of a large library opens faster. 12,000 photos took half a second to list, now a fifth.
+- Losing access to a shared album or to Photos is noticed, instead of being taken for a gap that needs a full refresh each time.
+
 ## 0.11.2
 
 ### Install
