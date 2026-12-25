@@ -177,9 +177,9 @@ is not proven bounded by the application limit.
 
 ## Shared ownership and validation
 
-`pg-app` owns account transitions, library queries, Photos/album sync, favorite updates
+`proton-gallery-app-rs` owns account transitions, library queries, Photos/album sync, favorite updates
 and media retrieval.
-`pg-drive` owns SDK protocol/session adaptation; `pg-core` owns catalog/indexing and geometry.
+`proton-gallery-drive-rs` owns SDK protocol/session adaptation; `proton-gallery-rs` owns catalog/indexing and geometry.
 `pg-desktop` owns presentation state, decoding, viewport scheduling, OS keyring adaptation and
 input. Android continues through the existing `pg-mobile` UniFFI API and its platform adapters.
 The demo's `FixtureMedia` implements the same `MediaProvider` contract as `App`: encoded

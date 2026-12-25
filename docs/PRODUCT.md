@@ -51,7 +51,7 @@ shared-album discovery are future work.
 
 The reference is the justified gallery in `proton-drive-linux/crates/pdfs-gui/src/app/pages/photos.rs`, specifically `tile_ratio`, `plan_justified`, and `size_row`. Its MIT attribution is preserved in [NOTICE](../NOTICE.md) and the [license](../third-party/NILS-PUKROPP-MIT.txt).
 
-The port lives in `pg-core::grid`, with typed UniFFI records for Android. Desktop clients can call the same Rust math directly. The UI virtualizes rows; it does not maintain a second independent Kotlin layout algorithm.
+The port lives in `proton_gallery_rs::grid`, with typed UniFFI records for Android. Desktop clients can call the same Rust math directly. The UI virtualizes rows; it does not maintain a second independent Kotlin layout algorithm.
 
 - Preserve normal image proportions; portraits are narrower than landscapes.
 - Clamp tile aspect ratios to 0.5–2.5, cropping only extreme shapes. Unknown/invalid ratios temporarily use 1.0.
