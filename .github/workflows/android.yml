@@ -43,10 +43,11 @@ jobs:
           [ "$tag" = "$cargo" ] || { echo "::error::tag $tag != Cargo.toml $cargo"; exit 1; }
           [ "$tag" = "$app" ] || { echo "::error::tag $tag != versionName $app"; exit 1; }
           ! grep -q '^\[patch\.crates-io\]' Cargo.toml || { echo "::error::releases build against the registry SDK"; exit 1; }
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
+          toolchain: stable
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Linux desktop build dependencies
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libxkbcommon-dev libwayland-dev libudev-dev libegl1-mesa-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad
       - name: Rust checks
@@ -61,16 +62,17 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
+          toolchain: stable
           targets: aarch64-linux-android, x86_64-linux-android
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: android-ndk-${{ env.NDK_VERSION }}-cargo-ndk-${{ env.CARGO_NDK_VERSION }}
           cache-on-failure: true
       # The action's default package list includes "tools", which the SDK
       # repository no longer offers, so name the packages explicitly.
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
         with:
           packages: platform-tools ndk;${{ env.NDK_VERSION }} build-tools;${{ env.BUILD_TOOLS }} platforms;android-36
       - name: cargo-ndk
@@ -78,7 +80,7 @@ jobs:
           if ! cargo ndk --version 2>/dev/null | grep -Fxq "cargo-ndk ${CARGO_NDK_VERSION}"; then
             cargo install cargo-ndk --version "${CARGO_NDK_VERSION}" --locked
           fi
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
         with:
           # Branch reruns can reuse the resolved SDK jar and Gradle state.
           # Fork pull requests can restore the base cache.
@@ -126,24 +128,39 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           name: proton-gallery-apk
+          path: artifacts
       - uses: actions/download-artifact@v4
         with:
           name: proton-gallery-linux-packages
+          path: artifacts
       - uses: actions/download-artifact@v4
         with:
           name: proton-gallery-windows
+          path: artifacts
       - name: Install RPM signing tools
         run: sudo apt-get update && sudo apt-get install -y rpm gnupg
       - name: Sign and verify RPMs
         env:
           RPM_SIGNING_SUBKEY: ${{ secrets.RPM_SIGNING_SUBKEY }}
           RPM_SIGNING_PASSPHRASE: ${{ secrets.RPM_SIGNING_PASSPHRASE }}
-        run: bash scripts/sign-rpm.sh proton-gallery-*.rpm
+        run: bash scripts/sign-rpm.sh artifacts/proton-gallery-*.rpm
+      - name: Add the RPM key
+        run: cp packaging/RPM-GPG-KEY-proton-gallery artifacts/
+      # Adds the list of crates and SHA256SUMS, and attests that this workflow
+      # built the files, so that `gh attestation verify` can tell.
+      - name: Checksums, SBOM and provenance
+        uses: narrrl/proton-rs/.github/actions/release-files@f6936ef67a779218de728ba3ee92800e4e53abf9
+        with:
+          directory: artifacts
+          name: proton-gallery
+          version: ${{ github.ref_name }}
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -158,13 +175,28 @@ jobs:
             echo "::error::Missing changelog entry for $version"
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" proton-gallery-*.apk proton-gallery_*.deb proton-gallery-*.rpm proton-gallery-*-x86_64-windows.zip proton-gallery-*-x64.msi packaging/RPM-GPG-KEY-proton-gallery \
+          gh release create "$GITHUB_REF_NAME" artifacts/* \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag --title "Proton Gallery $version" --generate-notes --notes-file "$notes"
 
+  # Downloads the published release as a user would, checks every file against
+  # its checksum and attestation, and installs the .deb in a clean Ubuntu.
+  verify-release:
+    name: Check the published release
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: narrrl/proton-rs/.github/actions/release-check@f6936ef67a779218de728ba3ee92800e4e53abf9
+        with:
+          tag: ${{ github.ref_name }}
+
   aur:
     name: Publish AUR packages
-    needs: release
+    needs: verify-release
     if: startsWith(github.ref, 'refs/tags/v')
     # The AUR workflow commits the updated recipes back to main.
     permissions:

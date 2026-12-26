@@ -109,6 +109,20 @@ Actual Android UI captures using the same public demo photographs as Proton Driv
 
 Linux packages install the **Proton Gallery** launcher, icon, and `proton-gallery` command.
 
+### Check a download
+
+Each release after 0.11.3 comes with `SHA256SUMS`, and GitHub keeps a signed record of the workflow run
+that built each file. To check a file, download `SHA256SUMS` into the same folder and run there:
+
+```bash
+sha256sum --check --ignore-missing SHA256SUMS
+gh attestation verify proton-gallery_*_amd64.deb --repo narrrl/proton-gallery
+```
+
+The first command finds a damaged download. The second one, with the
+[GitHub CLI](https://cli.github.com/), shows that the file was built by this repository and not
+replaced later. `proton-gallery-<version>-sbom.cdx.json` lists every crate in the build, as a CycloneDX SBOM.
+
 ### Android updates with Obtainium
 
 [Obtainium](https://github.com/ImranR98/Obtainium) installs the APK from this

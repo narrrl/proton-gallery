@@ -51,7 +51,12 @@ gh run list --workflow android.yml --branch "v$version"
 ```
 
 The tagged run checks the version and registry dependencies, builds both
-Android ABIs and the Linux packages, then publishes after verification.
+Android ABIs and the Linux packages, then publishes after verification. It adds
+an SBOM and `SHA256SUMS` and attests where each file was built. A last job
+downloads the published release, verifies every file and installs the `.deb` in a
+clean Ubuntu, and the AUR packages wait for it. These steps are shared by the
+apps and live in
+[proton-rs](https://github.com/narrrl/proton-rs/tree/main/.github/actions).
 If a job fails for a temporary reason, rerun the failed jobs. A source fix
 requires a tag that points at the fixed commit. Published tags identify
 the exact source of their artifacts and should stay in place.
