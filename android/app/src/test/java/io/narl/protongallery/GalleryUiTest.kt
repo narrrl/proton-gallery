@@ -15,7 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.SemanticsActions
@@ -63,6 +63,9 @@ private const val UI_TIMEOUT_MS = 30_000L
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h892dp-xxhdpi")
 class GalleryUiTest {
+    // The rule from `junit4.v2`: the older one goes on with an effect on the
+    // thread its background work ended on. The grid's rows then changed while
+    // the main thread was laying them out, and a test failed now and then.
     @get:Rule val compose = createComposeRule()
 
     @Test fun the_empty_library_has_a_working_import_action() {

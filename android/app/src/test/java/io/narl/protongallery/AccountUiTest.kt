@@ -1,7 +1,7 @@
 package io.narl.protongallery
 
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.narl.protongallery.bridge.AccountStatus
 import io.narl.protongallery.bridge.SignInStage
@@ -67,6 +67,8 @@ class AccountUiTest {
     }
     @Test fun a_signed_in_account_explains_how_to_add_proton_photos_to_the_system_picker() {
         render(AccountState(status = AccountStatus(SignInStage.CONNECTED, "fixture-user", null, false), visible = true))
+        // The section shows once its state was read in the background.
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("Android photo picker").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Android photo picker").performScrollTo().assertIsDisplayed()
         // Robolectric's media provider allows no cloud apps, like most phones.
         // The flavour's own package: io.narl.protongallery, or .axion for the Axion build.
