@@ -17,8 +17,8 @@ proton-gallery-drive-rs = "0.7.0"
 proton-gallery-app-rs = "0.7.0"
 proton-auth-rs = "0.8.0"
 proton-media-rs = { version = "0.8.0", features = ["image"] }
-proton-sdk = "0.19.0"
-proton-drive-rs = "0.19.0"
+proton-sdk = "0.19.2"
+proton-drive-rs = "0.19.2"
 # Axion's own API, for the `axion` builds only (docs: README, "Axion build").
 axion-client = "0.4.0"
 pg-axion = { path = "crates/pg-axion" }
