@@ -1,7 +1,7 @@
 package io.narl.protongallery
 
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.narl.protongallery.bridge.AccountStatus
 import io.narl.protongallery.bridge.SignInStage
