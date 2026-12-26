@@ -82,6 +82,8 @@ jobs:
           fi
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
+          # The default cache of this action is not open source.
+          cache-provider: basic
           # Branch reruns can reuse the resolved SDK jar and Gradle state.
           # Fork pull requests can restore the base cache.
           cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
