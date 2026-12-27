@@ -401,6 +401,7 @@ fn proton_failure(error: ProtonError) -> anyhow::Error {
             api.http_status
         ),
         ProtonError::Crypto(_) => anyhow!("Proton cryptographic operation failed"),
+        ProtonError::Integrity(_) => anyhow!("the file is not what its author signed"),
         _ => anyhow!("Proton operation failed"),
     }
 }
