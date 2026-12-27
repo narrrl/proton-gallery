@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A photo or video that is not what its author signed is no longer shown or saved. The signature is now checked before anything is opened, also for a part of a video (proton-sdk 0.20).
 - Downloading originals takes less work on the device: decrypting costs about a third of the time it did (proton-sdk 0.19.2).
 - Details of many photos are opened on all processor cores, so a refresh with many new photos finishes sooner.
 

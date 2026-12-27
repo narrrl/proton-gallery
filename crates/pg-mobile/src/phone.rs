@@ -143,7 +143,9 @@ fn upload_failure(error: ProtonError) -> GalleryError {
         ProtonError::KeysLocked => {
             "Your account keys are locked. Sign in again to back up.".to_owned()
         }
-        ProtonError::Serialization(_) | ProtonError::InvalidOperation(_) => {
+        ProtonError::Serialization(_)
+        | ProtonError::Integrity(_)
+        | ProtonError::InvalidOperation(_) => {
             format!("Couldn’t upload this file: {error}")
         }
     };
