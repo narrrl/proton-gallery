@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.11.4
+
+### Install
+
+- Android 12 or later. Download the signed `proton-gallery-v0.11.4.apk` for
+  arm64 or x86_64. It updates the regular Proton Gallery app in place.
+- Windows 10 and 11 (x86_64). Download `proton-gallery-0.11.4-x64.msi`, or the
+  portable `proton-gallery-0.11.4-x86_64-windows.zip`.
+- Ubuntu 24.04 and Debian 13. Download the x86_64 `.deb`.
+- Fedora. Download the signed x86_64 `.rpm` and the accompanying public key.
+- Arch Linux. Check out this tag and run `cd packaging && makepkg -fi`.
+
+### Changed
+
 - A photo or video that is not what its author signed is no longer shown or saved. The signature is now checked before anything is opened, also for a part of a video (proton-sdk 0.20).
 - Downloading originals takes less work on the device: decrypting costs about a third of the time it did (proton-sdk 0.19.2).
 - Details of many photos are opened on all processor cores, so a refresh with many new photos finishes sooner.
