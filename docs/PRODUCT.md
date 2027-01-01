@@ -1,6 +1,6 @@
 # Photos and Drive galleries
 
-This guide describes the library, gallery, and visibility behavior in v0.2.0.
+This guide describes the library, gallery, and visibility behavior.
 
 ## Main navigation
 
