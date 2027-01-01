@@ -24,8 +24,8 @@ android {
         minSdk = 31
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 1104
-        versionName = "0.11.4"
+        versionCode = 1105
+        versionName = "0.11.5"
         ndk { abiFilters += nativeAbis }
     }
     testBuildType = "device"

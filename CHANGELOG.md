@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 0.11.5
+
+### Install
+
+- Android 12 or later. Download the signed `proton-gallery-v0.11.5.apk` for
+  arm64 or x86_64. It updates the regular Proton Gallery app in place.
+- Windows 10 and 11 (x86_64). Download `proton-gallery-0.11.5-x64.msi`, or the
+  portable `proton-gallery-0.11.5-x86_64-windows.zip`.
+- Ubuntu 24.04 and Debian 13. Download the x86_64 `.deb`.
+- Fedora. Download the signed x86_64 `.rpm` and the accompanying public key.
+- Arch Linux. Check out this tag and run `cd packaging && makepkg -fi`.
+
+### Changed
+
+- Backing up photos takes a quarter of the memory for encrypting, and about an eighth less processor time (proton-sdk 0.20.1).
+
+### Fixed
+
+- Linux: another program can no longer use up the memory of the app over the session bus (zbus 5.19.3).
+
 ## 0.11.4
 
 ### Install
