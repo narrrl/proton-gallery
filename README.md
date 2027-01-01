@@ -263,13 +263,13 @@ Proton, hidden albums stay a Gallery setting as before.
 | [Architecture](docs/ARCHITECTURE.md) | Data ownership, indexing, media storage, and platform boundaries |
 | [Validation](docs/VALIDATION.md) | Recorded checks, measurements, and device-testing results |
 | [Product guide](docs/PRODUCT.md) | Photos, Drive galleries, cross-device settings, and sharing |
-| [Implementation plan](docs/IMPLEMENTATION_PLAN.md) | The original plan, with its reasoning and acceptance criteria |
 | [Branding](images/BRANDING.md) | Editable SVG sources and reproducible platform icon exports |
 
 ## Contributing
 
 Issues and patches are welcome. Include your platform and app version, what you expected, and steps
-to reproduce a problem. Keep account credentials and private photo details out of reports.
+to reproduce a problem. Keep account credentials and private photo details out of reports. Report a
+vulnerability [privately](SECURITY.md).
 
 Run `bash scripts/check.sh` for the Rust checks and `bash scripts/build-android.sh check`
 for Android unit tests, lint, and a debug build. Shared behavior lives in Rust.

@@ -109,7 +109,7 @@ Recorded evidence includes disposable-account settings and Drive sharing checks,
 production Android APK assembly, and Linux release-package smoke tests.
 [Validation and remaining platform checks](VALIDATION.md)
 
-The [validation record](VALIDATION.md) includes actual checks and an indicative 100,000-item local query measurement. It is separate from the performance targets in the roadmap.
+The [validation record](VALIDATION.md) includes actual checks and an indicative 100,000-item local query measurement.
 
 ## Remaining boundaries
 
@@ -121,4 +121,4 @@ The app-private metadata database is plaintext. Unix file/directory permissions 
 
 Next integration work includes incremental media-event application, encrypted
 persistent remote previews, shared priority scheduling, and durable user-facing
-offline retention. [Implementation roadmap](IMPLEMENTATION_PLAN.md)
+offline retention ([design](OFFLINE_AND_STORAGE.md)).

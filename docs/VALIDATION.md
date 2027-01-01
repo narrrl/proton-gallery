@@ -1,5 +1,8 @@
 # Validation
 
+A record of checks as they were made, newest first. The raw summaries and screenshots of November 2026 are in
+the git history, up to release 0.11.5.
+
 ## Windows package — 2026-11-22
 
 Built on Linux with `scripts/build-windows.sh` (mingw-w64 GCC 16, GStreamer
@@ -113,9 +116,7 @@ window. It exited normally and preserved the explicit data directory. Fixture ou
 preparation took 19.200 s; peak RSS was 300.5 MiB; widget construction p95 was 0.197 ms;
 page/thumbnail peaks were 2/12; redraw intervals p50/p95 were 28.434/47.123 ms.
 Sign-in was also opened from the extracted package at normal and small sizes, without
-credentials. Final package screenshots are `docs/images/desktop-gallery-*`; the development
-and package summaries are `linux-x11-design.json` and `linux-x11-arch-package.json` in
-`docs/desktop-validation/`. This follow-up adds no Windows-runtime, screen-reader or
+credentials. This follow-up adds no Windows-runtime, screen-reader or
 real-account acceptance claim. The earlier measured platform gaps below still apply.
 
 ## Iced desktop completion — 2026-11-18
@@ -163,8 +164,7 @@ directory. X11 additionally uses mouse-wheel zoom/drag pan, a 640×480 physical 
 125% application scaling, and temporary light/dark preference changes with restoration.
 A longer Wayland run checks process-memory behavior as browsing continues.
 
-Runtime evidence and numerical summaries are archived in `docs/desktop-validation/`;
-selected app-only screenshots are in `docs/images/desktop-*`. The first final Wayland
+The first final Wayland
 run completed with exit code 0 and preserved its explicit directory: first outline in
 20.990 seconds (including fixture creation), peak RSS 308.9 MiB, redraw intervals
 p50 16.665 ms / p95 19.556 ms / maximum 164.282 ms, widget construction p95 0.988 ms,
@@ -206,8 +206,7 @@ warnings, not skipped failures.
 After the queued-sign-out regression fix, the rebuilt executable also passed one final
 Wayland cycle: exit 0, explicit directory preserved, 100,000-item outline ready in 9.288 s,
 peak RSS 232.6 MiB, redraw p50/p95 16.663/17.027 ms. This shorter run is a final functional
-smoke check, not a replacement for the longer cache/memory observations above; its summary
-is `docs/desktop-validation/linux-wayland-final-smoke.json`.
+smoke check, not a replacement for the longer cache/memory observations above.
 
 ### Explicit outstanding acceptance
 
