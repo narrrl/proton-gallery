@@ -1,5 +1,9 @@
 # Implementation plan and acceptance criteria
 
+> This is the plan of November 2026, kept for its reasoning and acceptance criteria. Its boxes were not
+> ticked as work shipped, so an open box does not mean that something is missing. The
+> [changelog](../CHANGELOG.md) says what has shipped, and [DEVELOPMENT.md](DEVELOPMENT.md) how things stand.
+
 This is a dependency-ordered backlog, not a delivery-date estimate. Each milestone ends with demonstrated behavior and evidence. Performance numbers below are proposed targets, not measured results.
 
 The v0.2.0 release includes the Android and Iced desktop apps, Drive folder

@@ -263,7 +263,7 @@ Proton, hidden albums stay a Gallery setting as before.
 | [Architecture](docs/ARCHITECTURE.md) | Data ownership, indexing, media storage, and platform boundaries |
 | [Validation](docs/VALIDATION.md) | Recorded checks, measurements, and device-testing results |
 | [Product guide](docs/PRODUCT.md) | Photos, Drive galleries, cross-device settings, and sharing |
-| [Implementation plan](docs/IMPLEMENTATION_PLAN.md) | Remaining engineering work and acceptance gates |
+| [Implementation plan](docs/IMPLEMENTATION_PLAN.md) | The original plan, with its reasoning and acceptance criteria |
 | [Branding](images/BRANDING.md) | Editable SVG sources and reproducible platform icon exports |
 
 ## Contributing
